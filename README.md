@@ -10,7 +10,7 @@
 - **Producción**: (pendiente de desplegar a Cloudflare Pages)
 
 ## Funcionalidades completadas
-1. **Backtester en el navegador** sobre ~23.000 velas H1 reales de EURUSD (fuente: Dukascopy, BID).
+1. **Backtester en el navegador** sobre ~44.000 velas H1 (2019-07 → 2026-07) reales de EURUSD (fuente: Dukascopy, BID).
 2. **4 estrategias configurables**:
    - ⭐ **NY Wick 4H** (estrategia del usuario): vela 4H que abre a las 9am NY; si barre el low/high de la vela 4H anterior y cierra de vuelta (mecha), entra en contra hasta el extremo de la mecha o con R:R fijo 1:2. Compras y ventas simétricas.
    - **FVG Pullback** (Video 1 - short): tendencia por EMA 20/50 + orden límite en Fair Value Gap a favor de tendencia, ventana horaria pre-NY. Adaptada de Nasdaq M5/M15 a EURUSD H1.

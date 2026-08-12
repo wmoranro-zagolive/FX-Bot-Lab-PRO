@@ -70,7 +70,7 @@ const STRATEGIES = {
 
 const COMMON_FIELDS = [
   { k: 'from', label: 'Desde', type: 'date', def: '2020-01-01' },
-  { k: 'to', label: 'Hasta', type: 'date', def: '2026-04-30' },
+  { k: 'to', label: 'Hasta', type: 'date', def: '2026-07-31' },
   { k: 'initialBalance', label: 'Balance inicial (USD)', type: 'number', def: 10000, min: 100 },
   { k: 'riskPct', label: 'Riesgo por trade (%)', type: 'number', def: 1, step: 0.1, min: 0.1, max: 10 },
   { k: 'fixedLots', label: 'Lotes fijos (0 = usar % riesgo)', type: 'number', def: 0, step: 0.01, min: 0 },
