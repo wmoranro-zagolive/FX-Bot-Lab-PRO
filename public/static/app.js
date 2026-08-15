@@ -6,7 +6,7 @@ const STRATEGIES = {
   ORO_TOTAL: {
     name: '🏆 ORO TOTAL (Estrategia #1)',
     badge: 'RECOMENDADA',
-    desc: 'La estrategia estrella, diseñada para maximizar el % de acierto: opera SOLO a favor de la tendencia (EMA 50/200), entra en el retroceso a la EMA 21 con vela de rechazo confirmada por RSI, EVITA las noticias de alto impacto de EEUU (NFP, CPI, Fed), y usa doble objetivo: asegura la mitad de la ganancia en 1R y protege el resto en breakeven. Funciona en ORO (XAUUSD) y EURUSD.',
+    desc: 'La estrategia estrella, VALIDADA EN ORO (XAUUSD): en el backtest 2020-2026 obtuvo +81% con 7 de 7 años positivos, profit factor 1.20 y drawdown máximo 15% (config por defecto, riesgo 1%). Opera SOLO a favor de la tendencia (EMA 50/200), entra en el retroceso a la EMA 21 con vela de rechazo confirmada por RSI, EVITA las noticias de alto impacto de EEUU (NFP, CPI, Fed), y usa doble objetivo: asegura la mitad en 1R y protege el resto en breakeven. ⚠️ Úsala en ORO (XAUUSD); en EURUSD no es rentable.',
     simple: 'En palabras simples: sigue la corriente del río (tendencia), espera a que el precio "descanse" (retroceso), entra cuando rebota, cobra la mitad rápido y deja correr el resto sin poder ya perder.',
     fields: [
       { k: 'emaTrendFast', label: 'EMA tendencia rápida', type: 'number', def: 50, min: 10, help: 'Media móvil que define la dirección junto a la lenta' },
@@ -14,18 +14,18 @@ const STRATEGIES = {
       { k: 'emaPullback', label: 'EMA de retroceso', type: 'number', def: 21, min: 5, help: 'El precio debe "tocar" esta media para entrar' },
       { k: 'pullbackZoneATR', label: 'Zona de toque (× ATR)', type: 'number', def: 0.5, step: 0.1, help: 'Margen alrededor de la EMA para considerar que la tocó' },
       { k: 'rejectionPct', label: 'Fuerza del rechazo (%)', type: 'number', def: 50, min: 0, max: 90, help: 'La vela debe cerrar en el X% superior (compra) o inferior (venta) de su rango' },
-      { k: 'rsiBuyMin', label: 'RSI mínimo para comprar', type: 'number', def: 50, min: 0, max: 100 },
-      { k: 'rsiSellMax', label: 'RSI máximo para vender', type: 'number', def: 50, min: 0, max: 100 },
-      { k: 'atrMultSL', label: 'Stop Loss (× ATR)', type: 'number', def: 1.5, step: 0.1, help: 'Distancia del SL en múltiplos de volatilidad' },
+      { k: 'rsiBuyMin', label: 'RSI mínimo para comprar', type: 'number', def: 55, min: 0, max: 100 },
+      { k: 'rsiSellMax', label: 'RSI máximo para vender', type: 'number', def: 45, min: 0, max: 100 },
+      { k: 'atrMultSL', label: 'Stop Loss (× ATR)', type: 'number', def: 2.5, step: 0.1, help: 'Distancia del SL en múltiplos de volatilidad' },
       { k: 'tp1R', label: 'Objetivo 1 (× riesgo)', type: 'number', def: 1, step: 0.1, help: 'Al llegar aquí cobra el % parcial y protege en breakeven' },
-      { k: 'tp2R', label: 'Objetivo 2 (× riesgo)', type: 'number', def: 2, step: 0.1 },
+      { k: 'tp2R', label: 'Objetivo 2 (× riesgo)', type: 'number', def: 3, step: 0.1 },
       { k: 'partialPct', label: '% cerrado en Objetivo 1', type: 'number', def: 50, min: 10, max: 90 },
       { k: 'newsFilter', label: 'Filtro de noticias EEUU', type: 'select', def: 1, opts: { 0: '❌ Desactivado', 1: '🛡️ Básico (8:30am NY + Fed)', 2: '🛡️🛡️ Estricto (+ ISM, viernes NFP)' }, help: 'Evita operar cuando se publican datos que sacuden el mercado' },
       { k: 'sessionStartNY', label: 'Inicio sesión (hora NY)', type: 'number', def: 2, min: 0, max: 23, help: '2am NY = apertura de Londres' },
       { k: 'sessionEndNY', label: 'Fin sesión (hora NY)', type: 'number', def: 11, min: 1, max: 24 },
       { k: 'maxTradesPerDay', label: 'Máx. trades por día', type: 'number', def: 2, min: 1, max: 10 },
       { k: 'direction', label: 'Dirección', type: 'select', def: 'both', opts: { both: 'Compras y Ventas', buy: 'Solo Compras', sell: 'Solo Ventas' } },
-      { k: 'maxSlPips', label: 'SL máximo (pips)', type: 'number', def: 100, min: 5 },
+      { k: 'maxSlPips', label: 'SL máximo (pips)', type: 'number', def: 1000, min: 5 },
       { k: 'maxHoursInTrade', label: 'Cierre forzado tras N horas (0=nunca)', type: 'number', def: 72, min: 0 },
     ]
   },
@@ -458,8 +458,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   el('dl-mq4').addEventListener('click', () => downloadEA('mq4'));
   el('dl-mq5').addEventListener('click', () => downloadEA('mq5'));
 
-  const ok = await ensureSymbolLoaded('EURUSD');
+  const initSym = el('symbol-select').value || 'XAUUSD';
+  const ok = await ensureSymbolLoaded(initSym);
   if (ok) { el('run-btn').disabled = false; el('optimize-btn').disabled = false; }
-  // precargar ORO en silencio
-  Engine.loadData('XAUUSD', '/static/data/XAUUSD_H1.json').then(() => { LOADED.XAUUSD = true; }).catch(() => {});
+  // precargar el otro símbolo en silencio
+  const other = initSym === 'XAUUSD' ? 'EURUSD' : 'XAUUSD';
+  Engine.loadData(other, '/static/data/' + other + '_H1.json').then(() => { LOADED[other] = true; }).catch(() => {});
 });

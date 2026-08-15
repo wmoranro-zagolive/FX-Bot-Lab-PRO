@@ -520,8 +520,8 @@ export interface OroTotalParams {
 
 export const DEFAULT_ORO: OroTotalParams = {
   emaTrendFast: 50, emaTrendSlow: 200, emaPullback: 21,
-  pullbackZoneATR: 0.5, rejectionPct: 50, rsiBuyMin: 50, rsiSellMax: 50,
-  atrMultSL: 1.5, tp1R: 1, tp2R: 2, partialPct: 50,
+  pullbackZoneATR: 0.5, rejectionPct: 50, rsiBuyMin: 55, rsiSellMax: 45,
+  atrMultSL: 2.5, tp1R: 1, tp2R: 3, partialPct: 50,
   newsFilter: 1, sessionStartNY: 2, sessionEndNY: 11, maxTradesPerDay: 2,
   direction: 'both', maxSlPips: 100, maxHoursInTrade: 72, riskPct: 1, fixedLots: 0
 }

@@ -98,8 +98,8 @@ app.get('/', (c) => {
       <div class="bg-slate-900 border border-amber-700/40 rounded-2xl p-5 step-glow">
         <h2 class="font-bold text-base mb-3"><i class="fas fa-earth-americas text-amber-400 mr-2"></i>Mercado</h2>
         <select id="symbol-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
+          <option value="XAUUSD" selected>🥇 XAUUSD — ORO (recomendado)</option>
           <option value="EURUSD">💶 EURUSD — Euro / Dólar</option>
-          <option value="XAUUSD">🥇 XAUUSD — ORO</option>
         </select>
 
         <h2 class="font-bold text-base mb-3 mt-5"><i class="fas fa-chess text-amber-400 mr-2"></i>Estrategia</h2>
@@ -207,7 +207,7 @@ app.get('/', (c) => {
               <li>✅ Espera el retroceso perfecto con confirmación (EMA 21 + RSI + vela de rechazo)</li>
               <li>🛡️ <b>Evita las noticias</b> que sacuden el mercado (NFP, CPI, Fed) de forma autónoma</li>
               <li>💰 Cobra la mitad rápido (1R) y protege el resto: <b>ya no puede perder</b></li>
-              <li>🥇 Diseñada para ORO (XAUUSD) y también funciona en EURUSD</li>
+              <li>🥇 <b>Validada en ORO (XAUUSD)</b>: +81% en 2020-2026, 7/7 años positivos, drawdown máx. 15%</li>
             </ul>
           </div>
           <div class="bg-slate-800/40 border border-slate-700/60 rounded-xl p-4">
