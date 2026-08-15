@@ -492,6 +492,521 @@ void OnTick()
 `
 }
 
+/* ============================================================
+   ORO TOTAL — Expert Advisor
+   ============================================================ */
+export interface OroTotalParams {
+  emaTrendFast: number
+  emaTrendSlow: number
+  emaPullback: number
+  pullbackZoneATR: number
+  rejectionPct: number
+  rsiBuyMin: number
+  rsiSellMax: number
+  atrMultSL: number
+  tp1R: number
+  tp2R: number
+  partialPct: number
+  newsFilter: number
+  sessionStartNY: number
+  sessionEndNY: number
+  maxTradesPerDay: number
+  direction: string
+  maxSlPips: number
+  maxHoursInTrade: number
+  riskPct: number
+  fixedLots: number
+}
+
+export const DEFAULT_ORO: OroTotalParams = {
+  emaTrendFast: 50, emaTrendSlow: 200, emaPullback: 21,
+  pullbackZoneATR: 0.5, rejectionPct: 50, rsiBuyMin: 50, rsiSellMax: 50,
+  atrMultSL: 1.5, tp1R: 1, tp2R: 2, partialPct: 50,
+  newsFilter: 1, sessionStartNY: 2, sessionEndNY: 11, maxTradesPerDay: 2,
+  direction: 'both', maxSlPips: 100, maxHoursInTrade: 72, riskPct: 1, fixedLots: 0
+}
+
+function oroInputs(p: OroTotalParams, mql5: boolean): string {
+  const inp = mql5 ? 'input' : 'extern'
+  return `
+${inp} int      InpEmaTrendFast   = ${p.emaTrendFast};   // EMA tendencia rápida
+${inp} int      InpEmaTrendSlow   = ${p.emaTrendSlow};   // EMA tendencia lenta
+${inp} int      InpEmaPullback    = ${p.emaPullback};    // EMA de retroceso
+${inp} double   InpPullZoneATR    = ${p.pullbackZoneATR}; // Zona de toque (x ATR)
+${inp} double   InpRejectionPct   = ${p.rejectionPct};   // Fuerza del rechazo (%)
+${inp} double   InpRsiBuyMin      = ${p.rsiBuyMin};      // RSI mínimo para comprar
+${inp} double   InpRsiSellMax     = ${p.rsiSellMax};     // RSI máximo para vender
+${inp} double   InpAtrMultSL      = ${p.atrMultSL};      // Stop Loss (x ATR)
+${inp} double   InpTP1R           = ${p.tp1R};           // Objetivo 1 (x riesgo) -> parcial + breakeven
+${inp} double   InpTP2R           = ${p.tp2R};           // Objetivo 2 (x riesgo)
+${inp} double   InpPartialPct     = ${p.partialPct};     // % cerrado en Objetivo 1
+${inp} int      InpNewsFilter     = ${p.newsFilter};     // Filtro noticias: 0=off 1=básico 2=estricto
+${inp} int      InpSessionStartNY = ${p.sessionStartNY}; // Inicio sesión (hora NY)
+${inp} int      InpSessionEndNY   = ${p.sessionEndNY};   // Fin sesión (hora NY)
+${inp} int      InpMaxTradesDay   = ${p.maxTradesPerDay};// Máx. trades por día
+${inp} int      InpDirection      = ${p.direction === 'both' ? 0 : p.direction === 'buy' ? 2 : 1}; // 0=Ambas 1=Ventas 2=Compras
+${inp} double   InpMaxSLPips      = ${p.maxSlPips};      // SL máximo (pips)
+${inp} int      InpMaxHoursTrade  = ${p.maxHoursInTrade};// Cierre forzado tras N horas (0=nunca)
+${inp} double   InpRiskPct        = ${p.riskPct};        // Riesgo por trade (% balance)
+${inp} double   InpFixedLots      = ${p.fixedLots};      // Lotes fijos (0 = % riesgo)
+${inp} int      InpBrokerGMTOffset= 2;                   // Offset GMT del servidor del broker
+${inp} bool     InpBrokerUsesDST  = true;                // ¿El broker aplica horario de verano?
+${inp} int      InpMagic          = 77712026;            // Número mágico
+${inp} double   InpMaxSpreadPips  = 3.5;                 // Spread máximo (pips)
+`
+}
+
+const oroComment = `
+//+------------------------------------------------------------------+
+//| ⭐ ORO TOTAL — Estrategia #1 de FX Bot Lab                        |
+//| 1. Tendencia: EMA rápida vs lenta (solo opera a favor)           |
+//| 2. Entrada: retroceso a la EMA de pullback con vela de rechazo   |
+//|    confirmada por RSI, dentro de la sesión Londres/NY            |
+//| 3. NOTICIAS: evita las ventanas de datos de alto impacto de     |
+//|    EEUU (8:30am NY, Fed 2pm miércoles) de forma autónoma         |
+//| 4. Gestión: TP1 a 1R cierra parcial y mueve SL a breakeven;      |
+//|    TP2 a 2R con el resto. Así se maximiza el % de acierto.       |
+//| USAR PRIMERO EN CUENTA DEMO. Verifica InpBrokerGMTOffset.        |
+//+------------------------------------------------------------------+`
+
+export function generateOroTotalMQL5(p: OroTotalParams): string {
+  return `//+------------------------------------------------------------------+
+//|                                                 OroTotal_EA.mq5  |
+//|                     FX Bot Lab PRO — ORO TOTAL (XAUUSD/EURUSD)   |
+//+------------------------------------------------------------------+
+#property copyright "FX Bot Lab PRO"
+#property version   "1.00"
+#property strict
+${oroComment}
+
+#include <Trade\\Trade.mqh>
+CTrade trade;
+${oroInputs(p, true)}
+datetime g_lastBarTime = 0;
+long     g_curDay = -1;
+int      g_tradesToday = 0;
+int      hEmaF, hEmaS, hEmaP, hAtr, hRsi;
+
+//---------------------------------------------------------------- NY time
+bool IsUsDST(datetime utc)
+  {
+   MqlDateTime dt; TimeToStruct(utc, dt);
+   int y = dt.year;
+   datetime mar1 = StringToTime(StringFormat("%d.03.01", y));
+   MqlDateTime m; TimeToStruct(mar1, m);
+   int day2 = 1 + ((7 - m.day_of_week) % 7) + 7;
+   datetime dstStart = StringToTime(StringFormat("%d.03.%02d 07:00", y, day2));
+   datetime nov1 = StringToTime(StringFormat("%d.11.01", y));
+   MqlDateTime n; TimeToStruct(nov1, n);
+   int day1 = 1 + ((7 - n.day_of_week) % 7);
+   datetime dstEnd = StringToTime(StringFormat("%d.11.%02d 06:00", y, day1));
+   return (utc >= dstStart && utc < dstEnd);
+  }
+
+datetime ServerToUTC(datetime srv)
+  {
+   int off = InpBrokerGMTOffset;
+   if(InpBrokerUsesDST && IsUsDST(srv - (long)off*3600)) off += 1;
+   return srv - (long)off*3600;
+  }
+
+void NYTime(datetime srv, int &nyHour, int &nyDow, int &nyDay, long &key)
+  {
+   datetime utc = ServerToUTC(srv);
+   int nyOff = IsUsDST(utc) ? -4 : -5;
+   datetime ny = utc + (long)nyOff*3600;
+   MqlDateTime dt; TimeToStruct(ny, dt);
+   nyHour = dt.hour; nyDow = dt.day_of_week; nyDay = dt.day;
+   key = (long)dt.year*10000 + dt.mon*100 + dt.day;
+  }
+
+// Filtro de noticias autónomo (ventanas de alto impacto EEUU)
+bool IsNewsWindow(datetime srv)
+  {
+   if(InpNewsFilter <= 0) return false;
+   int hr, dw, dy; long k; NYTime(srv, hr, dw, dy, k);
+   if(dw == 0 || dw == 6) return false;
+   if(hr == 8) return true;                 // datos 8:30am NY (CPI, NFP, PIB...)
+   if(dw == 3 && hr == 14) return true;     // Fed (FOMC) miércoles 2pm
+   if(InpNewsFilter >= 2)
+     {
+      if(hr == 10) return true;             // ISM 10am
+      if(dw == 5 && dy <= 7 && hr >= 8 && hr <= 10) return true; // NFP 1er viernes
+     }
+   return false;
+  }
+
+double Pip() { return (_Digits == 5 || _Digits == 3) ? 10*_Point : ((_Digits == 2 || _Digits == 1) ? 10*_Point : _Point); }
+
+double Buf(int handle, int shift)
+  {
+   double b[1];
+   if(CopyBuffer(handle, 0, shift, 1, b) != 1) return 0;
+   return b[0];
+  }
+
+double LotsForRisk(double slPips)
+  {
+   if(InpFixedLots > 0) return InpFixedLots;
+   double riskUsd = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct / 100.0;
+   double tickValue = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   double pipValue = tickValue * (Pip() / tickSize);
+   double lots = riskUsd / (MathMax(slPips, 1) * pipValue);
+   double minLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double stepLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   lots = MathFloor(lots / stepLot) * stepLot;
+   return MathMax(minLot, lots);
+  }
+
+bool HasOpenPosition()
+  {
+   for(int i = PositionsTotal()-1; i >= 0; i--)
+     {
+      ulong tk = PositionGetTicket(i);
+      if(PositionSelectByTicket(tk) && PositionGetInteger(POSITION_MAGIC) == InpMagic
+         && PositionGetString(POSITION_SYMBOL) == _Symbol) return true;
+     }
+   return false;
+  }
+
+// Gestión de la posición: parcial en TP1 + breakeven, cierre por tiempo
+void ManagePosition()
+  {
+   for(int i = PositionsTotal()-1; i >= 0; i--)
+     {
+      ulong tk = PositionGetTicket(i);
+      if(!PositionSelectByTicket(tk)) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic || PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+
+      double entry = PositionGetDouble(POSITION_PRICE_OPEN);
+      double sl    = PositionGetDouble(POSITION_SL);
+      double tp    = PositionGetDouble(POSITION_TP);
+      double vol   = PositionGetDouble(POSITION_VOLUME);
+      long   type  = PositionGetInteger(POSITION_TYPE);
+      datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
+      string cm = PositionGetString(POSITION_COMMENT);
+
+      // cierre por tiempo
+      if(InpMaxHoursTrade > 0 && TimeCurrent() - opened >= (long)InpMaxHoursTrade*3600)
+        { trade.PositionClose(tk); continue; }
+
+      // parcial + breakeven: si aún no está en BE (SL != entry) y el precio alcanzó TP1
+      bool isBuy = (type == POSITION_TYPE_BUY);
+      double riskDist = MathAbs(entry - sl);
+      if(riskDist <= 0) continue;
+      bool atBE = MathAbs(sl - entry) < _Point * 2;
+      if(!atBE)
+        {
+         double tp1 = isBuy ? entry + riskDist * InpTP1R / (InpTP2R > 0 ? 1.0 : 1.0) : entry - riskDist * InpTP1R;
+         // riskDist ya es el SL inicial => TP1 = entry ± riskDist*TP1R... pero SL se definió como atr*mult
+         // Recalcular con el R original: el TP2 guardado = entry ± riskDist_orig*TP2R. Usamos proporción:
+         double rOrig = MathAbs(tp - entry) / InpTP2R;
+         tp1 = isBuy ? entry + rOrig * InpTP1R : entry - rOrig * InpTP1R;
+         double px = isBuy ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+         bool hitTP1 = isBuy ? (px >= tp1) : (px <= tp1);
+         if(hitTP1)
+           {
+            double closeVol = NormalizeDouble(vol * InpPartialPct / 100.0, 2);
+            double minLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+            if(closeVol >= minLot && vol - closeVol >= minLot)
+               trade.PositionClosePartial(tk, closeVol);
+            // mover SL a breakeven
+            trade.PositionModify(tk, NormalizeDouble(entry, _Digits), tp);
+           }
+        }
+     }
+  }
+
+int OnInit()
+  {
+   trade.SetExpertMagicNumber(InpMagic);
+   hEmaF = iMA(_Symbol, PERIOD_H1, InpEmaTrendFast, 0, MODE_EMA, PRICE_CLOSE);
+   hEmaS = iMA(_Symbol, PERIOD_H1, InpEmaTrendSlow, 0, MODE_EMA, PRICE_CLOSE);
+   hEmaP = iMA(_Symbol, PERIOD_H1, InpEmaPullback, 0, MODE_EMA, PRICE_CLOSE);
+   hAtr  = iATR(_Symbol, PERIOD_H1, 14);
+   hRsi  = iRSI(_Symbol, PERIOD_H1, 14, PRICE_CLOSE);
+   Print("ORO TOTAL EA iniciado. Verifica InpBrokerGMTOffset (hora del broker vs UTC).");
+   return INIT_SUCCEEDED;
+  }
+
+void OnTick()
+  {
+   ManagePosition();
+
+   datetime barTime = iTime(_Symbol, PERIOD_H1, 0);
+   if(barTime == g_lastBarTime) return;
+   g_lastBarTime = barTime;
+
+   // vela recién cerrada = shift 1
+   int hr, dw, dy; long dateKey;
+   NYTime(iTime(_Symbol, PERIOD_H1, 1), hr, dw, dy, dateKey);
+   if(dateKey != g_curDay) { g_curDay = dateKey; g_tradesToday = 0; }
+   if(dw == 0 || dw == 6) return;
+   if(hr < InpSessionStartNY || hr >= InpSessionEndNY) return;
+   if(g_tradesToday >= InpMaxTradesDay) return;
+   if(HasOpenPosition()) return;
+   if(IsNewsWindow(iTime(_Symbol, PERIOD_H1, 1))) return;
+
+   double pip = Pip();
+   double spread = (SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID)) / pip;
+   if(spread > InpMaxSpreadPips) return;
+
+   double emaF = Buf(hEmaF, 1), emaS = Buf(hEmaS, 1), emaP = Buf(hEmaP, 1);
+   double atr = Buf(hAtr, 1), rsi = Buf(hRsi, 1);
+   double o = iOpen(_Symbol, PERIOD_H1, 1), h = iHigh(_Symbol, PERIOD_H1, 1);
+   double l = iLow(_Symbol, PERIOD_H1, 1), c = iClose(_Symbol, PERIOD_H1, 1);
+   if(atr <= 0) return;
+
+   bool upTrend = emaF > emaS && c > emaF;
+   bool dnTrend = emaF < emaS && c < emaF;
+   double zone = atr * InpPullZoneATR;
+   double range = MathMax(h - l, pip);
+
+   int dir = 0; // 1=buy -1=sell
+   if(upTrend && (InpDirection == 0 || InpDirection == 2))
+     {
+      bool touched = (l <= emaP + zone) && (l >= emaP - zone*2);
+      bool rejection = (c > o) && ((c - l) / range >= InpRejectionPct/100.0);
+      if(touched && rejection && rsi >= InpRsiBuyMin && c > emaP) dir = 1;
+     }
+   if(dir == 0 && dnTrend && (InpDirection == 0 || InpDirection == 1))
+     {
+      bool touched = (h >= emaP - zone) && (h <= emaP + zone*2);
+      bool rejection = (c < o) && ((h - c) / range >= InpRejectionPct/100.0);
+      if(touched && rejection && rsi <= InpRsiSellMax && c < emaP) dir = -1;
+     }
+   if(dir == 0) return;
+
+   double slDist = MathMax(atr * InpAtrMultSL, pip * 5);
+   double slPips = slDist / pip;
+   if(slPips > InpMaxSLPips) return;
+   double lots = LotsForRisk(slPips);
+
+   if(dir == 1)
+     {
+      double entry = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+      double sl = entry - slDist;
+      double tp2 = entry + slDist * InpTP2R;
+      if(trade.Buy(lots, _Symbol, 0, NormalizeDouble(sl, _Digits), NormalizeDouble(tp2, _Digits), "OroTotal BUY"))
+         g_tradesToday++;
+     }
+   else
+     {
+      double entry = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      double sl = entry + slDist;
+      double tp2 = entry - slDist * InpTP2R;
+      if(trade.Sell(lots, _Symbol, 0, NormalizeDouble(sl, _Digits), NormalizeDouble(tp2, _Digits), "OroTotal SELL"))
+         g_tradesToday++;
+     }
+  }
+//+------------------------------------------------------------------+
+`
+}
+
+export function generateOroTotalMQL4(p: OroTotalParams): string {
+  return `//+------------------------------------------------------------------+
+//|                                                 OroTotal_EA.mq4  |
+//|                     FX Bot Lab PRO — ORO TOTAL (XAUUSD/EURUSD)   |
+//+------------------------------------------------------------------+
+#property copyright "FX Bot Lab PRO"
+#property version   "1.00"
+#property strict
+${oroComment}
+${oroInputs(p, false)}
+datetime g_lastBarTime = 0;
+long     g_curDay = -1;
+int      g_tradesToday = 0;
+
+//---------------------------------------------------------------- NY time
+bool IsUsDST(datetime utc)
+  {
+   int y = TimeYear(utc);
+   datetime mar1 = StrToTime(StringFormat("%d.03.01", y));
+   int day2 = 1 + ((7 - TimeDayOfWeek(mar1)) % 7) + 7;
+   datetime dstStart = StrToTime(StringFormat("%d.03.%02d 07:00", y, day2));
+   datetime nov1 = StrToTime(StringFormat("%d.11.01", y));
+   int day1 = 1 + ((7 - TimeDayOfWeek(nov1)) % 7);
+   datetime dstEnd = StrToTime(StringFormat("%d.11.%02d 06:00", y, day1));
+   return (utc >= dstStart && utc < dstEnd);
+  }
+
+datetime ServerToUTC(datetime srv)
+  {
+   int off = InpBrokerGMTOffset;
+   if(InpBrokerUsesDST && IsUsDST(srv - off*3600)) off += 1;
+   return srv - off*3600;
+  }
+
+void NYTime(datetime srv, int &nyHour, int &nyDow, int &nyDay, long &key)
+  {
+   datetime utc = ServerToUTC(srv);
+   int nyOff = IsUsDST(utc) ? -4 : -5;
+   datetime ny = utc + nyOff*3600;
+   nyHour = TimeHour(ny); nyDow = TimeDayOfWeek(ny); nyDay = TimeDay(ny);
+   key = (long)TimeYear(ny)*10000 + TimeMonth(ny)*100 + TimeDay(ny);
+  }
+
+bool IsNewsWindow(datetime srv)
+  {
+   if(InpNewsFilter <= 0) return false;
+   int hr, dw, dy; long k; NYTime(srv, hr, dw, dy, k);
+   if(dw == 0 || dw == 6) return false;
+   if(hr == 8) return true;
+   if(dw == 3 && hr == 14) return true;
+   if(InpNewsFilter >= 2)
+     {
+      if(hr == 10) return true;
+      if(dw == 5 && dy <= 7 && hr >= 8 && hr <= 10) return true;
+     }
+   return false;
+  }
+
+double Pip() { return (Digits == 5 || Digits == 3) ? 10*Point : ((Digits == 2 || Digits == 1) ? 10*Point : Point); }
+
+double LotsForRisk(double slPips)
+  {
+   if(InpFixedLots > 0) return InpFixedLots;
+   double riskUsd = AccountBalance() * InpRiskPct / 100.0;
+   double pipValue = MarketInfo(Symbol(), MODE_TICKVALUE) * (Pip() / MarketInfo(Symbol(), MODE_TICKSIZE));
+   double lots = riskUsd / (MathMax(slPips, 1) * pipValue);
+   double minLot = MarketInfo(Symbol(), MODE_MINLOT);
+   double stepLot = MarketInfo(Symbol(), MODE_LOTSTEP);
+   lots = MathFloor(lots / stepLot) * stepLot;
+   return MathMax(minLot, lots);
+  }
+
+bool HasOpenPosition()
+  {
+   for(int i = OrdersTotal()-1; i >= 0; i--)
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+         if(OrderMagicNumber() == InpMagic && OrderSymbol() == Symbol()
+            && (OrderType() == OP_BUY || OrderType() == OP_SELL)) return true;
+   return false;
+  }
+
+void ManagePosition()
+  {
+   for(int i = OrdersTotal()-1; i >= 0; i--)
+     {
+      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
+      if(OrderMagicNumber() != InpMagic || OrderSymbol() != Symbol()) continue;
+      if(OrderType() != OP_BUY && OrderType() != OP_SELL) continue;
+
+      // cierre por tiempo
+      if(InpMaxHoursTrade > 0 && TimeCurrent() - OrderOpenTime() >= InpMaxHoursTrade*3600)
+        {
+         double px = (OrderType() == OP_BUY) ? Bid : Ask;
+         if(!OrderClose(OrderTicket(), OrderLots(), px, 30)) Print("Err cierre tiempo: ", GetLastError());
+         continue;
+        }
+
+      bool isBuy = (OrderType() == OP_BUY);
+      double entry = OrderOpenPrice();
+      double sl = OrderStopLoss(), tp = OrderTakeProfit();
+      bool atBE = MathAbs(sl - entry) < Point * 2;
+      if(atBE || tp == 0 || InpTP2R <= 0) continue;
+
+      double rOrig = MathAbs(tp - entry) / InpTP2R;
+      double tp1 = isBuy ? entry + rOrig * InpTP1R : entry - rOrig * InpTP1R;
+      double px2 = isBuy ? Bid : Ask;
+      bool hitTP1 = isBuy ? (px2 >= tp1) : (px2 <= tp1);
+      if(hitTP1)
+        {
+         double minLot = MarketInfo(Symbol(), MODE_MINLOT);
+         double closeVol = NormalizeDouble(OrderLots() * InpPartialPct / 100.0, 2);
+         if(closeVol >= minLot && OrderLots() - closeVol >= minLot)
+            if(!OrderClose(OrderTicket(), closeVol, px2, 30)) Print("Err parcial: ", GetLastError());
+         // re-seleccionar la posición restante y mover SL a BE
+         for(int j = OrdersTotal()-1; j >= 0; j--)
+            if(OrderSelect(j, SELECT_BY_POS, MODE_TRADES))
+               if(OrderMagicNumber() == InpMagic && OrderSymbol() == Symbol()
+                  && (OrderType() == OP_BUY || OrderType() == OP_SELL))
+                  if(!OrderModify(OrderTicket(), OrderOpenPrice(), NormalizeDouble(entry, Digits), OrderTakeProfit(), 0))
+                     Print("Err BE: ", GetLastError());
+        }
+     }
+  }
+
+int OnInit()
+  {
+   Print("ORO TOTAL EA iniciado. Verifica InpBrokerGMTOffset (hora del broker vs UTC).");
+   return INIT_SUCCEEDED;
+  }
+
+void OnTick()
+  {
+   ManagePosition();
+
+   datetime barTime = iTime(Symbol(), PERIOD_H1, 0);
+   if(barTime == g_lastBarTime) return;
+   g_lastBarTime = barTime;
+
+   int hr, dw, dy; long dateKey;
+   NYTime(iTime(Symbol(), PERIOD_H1, 1), hr, dw, dy, dateKey);
+   if(dateKey != g_curDay) { g_curDay = dateKey; g_tradesToday = 0; }
+   if(dw == 0 || dw == 6) return;
+   if(hr < InpSessionStartNY || hr >= InpSessionEndNY) return;
+   if(g_tradesToday >= InpMaxTradesDay) return;
+   if(HasOpenPosition()) return;
+   if(IsNewsWindow(iTime(Symbol(), PERIOD_H1, 1))) return;
+
+   double pip = Pip();
+   if((Ask - Bid) / pip > InpMaxSpreadPips) return;
+
+   double emaF = iMA(Symbol(), PERIOD_H1, InpEmaTrendFast, 0, MODE_EMA, PRICE_CLOSE, 1);
+   double emaS = iMA(Symbol(), PERIOD_H1, InpEmaTrendSlow, 0, MODE_EMA, PRICE_CLOSE, 1);
+   double emaP = iMA(Symbol(), PERIOD_H1, InpEmaPullback, 0, MODE_EMA, PRICE_CLOSE, 1);
+   double atr  = iATR(Symbol(), PERIOD_H1, 14, 1);
+   double rsi  = iRSI(Symbol(), PERIOD_H1, 14, PRICE_CLOSE, 1);
+   double o = iOpen(Symbol(), PERIOD_H1, 1), h = iHigh(Symbol(), PERIOD_H1, 1);
+   double l = iLow(Symbol(), PERIOD_H1, 1), c = iClose(Symbol(), PERIOD_H1, 1);
+   if(atr <= 0) return;
+
+   bool upTrend = emaF > emaS && c > emaF;
+   bool dnTrend = emaF < emaS && c < emaF;
+   double zone = atr * InpPullZoneATR;
+   double range = MathMax(h - l, pip);
+
+   int dir = 0;
+   if(upTrend && (InpDirection == 0 || InpDirection == 2))
+     {
+      bool touched = (l <= emaP + zone) && (l >= emaP - zone*2);
+      bool rejection = (c > o) && ((c - l) / range >= InpRejectionPct/100.0);
+      if(touched && rejection && rsi >= InpRsiBuyMin && c > emaP) dir = 1;
+     }
+   if(dir == 0 && dnTrend && (InpDirection == 0 || InpDirection == 1))
+     {
+      bool touched = (h >= emaP - zone) && (h <= emaP + zone*2);
+      bool rejection = (c < o) && ((h - c) / range >= InpRejectionPct/100.0);
+      if(touched && rejection && rsi <= InpRsiSellMax && c < emaP) dir = -1;
+     }
+   if(dir == 0) return;
+
+   double slDist = MathMax(atr * InpAtrMultSL, pip * 5);
+   double slPips = slDist / pip;
+   if(slPips > InpMaxSLPips) return;
+   double lots = LotsForRisk(slPips);
+
+   if(dir == 1)
+     {
+      double sl = Ask - slDist;
+      double tp2 = Ask + slDist * InpTP2R;
+      int tk = OrderSend(Symbol(), OP_BUY, lots, Ask, 30, NormalizeDouble(sl, Digits), NormalizeDouble(tp2, Digits), "OroTotal BUY", InpMagic, 0, clrGold);
+      if(tk > 0) g_tradesToday++; else Print("Err OrderSend: ", GetLastError());
+     }
+   else
+     {
+      double sl = Bid + slDist;
+      double tp2 = Bid - slDist * InpTP2R;
+      int tk = OrderSend(Symbol(), OP_SELL, lots, Bid, 30, NormalizeDouble(sl, Digits), NormalizeDouble(tp2, Digits), "OroTotal SELL", InpMagic, 0, clrGold);
+      if(tk > 0) g_tradesToday++; else Print("Err OrderSend: ", GetLastError());
+     }
+  }
+//+------------------------------------------------------------------+
+`
+}
+
 export const DEFAULT_PARAMS: NYWickParams = {
   sessionHourNY: 9,
   direction: 'both',

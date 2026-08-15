@@ -1,64 +1,54 @@
-# FX Bot Lab — Backtester EURUSD + Generador de EA para MetaTrader 4/5
+# FX Bot Lab PRO — Backtester Multi-Símbolo + ORO TOTAL + Generador de EA para MetaTrader 4/5
 
 ## Descripción del proyecto
-- **Nombre**: FX Bot Lab (webapp)
-- **Objetivo**: Probar estrategias de trading en Forex contra datos históricos reales de EURUSD (desde 2019/2020 hasta hoy) y generar el Expert Advisor (bot) listo para instalar en MetaTrader 4 o 5 con los mismos parámetros validados.
-- **Idea central**: "Viajar al pasado" (p. ej. año 2020) y ver cómo le habría ido a la estrategia operando de forma real hasta el presente, con métricas profesionales.
+- **Nombre**: FX Bot Lab PRO (webapp)
+- **Objetivo**: Probar estrategias de trading contra datos históricos reales (EURUSD y XAUUSD/Oro, desde 2019 hasta hoy), optimizarlas automáticamente y generar el Expert Advisor (bot) listo para instalar en MetaTrader 4 o 5 con los mismos parámetros validados.
+- **Idea central**: "Viajar al pasado" (p. ej. año 2020) y ver cómo le habría ido a la estrategia operando de forma real hasta el presente, con métricas profesionales y total honestidad (sin promesas falsas de % de acierto).
 
 ## URLs
 - **Desarrollo (sandbox)**: https://3000-iuufido2l7g6l4etwsrua-b32ec7bb.sandbox.novita.ai
 - **Producción**: (pendiente de desplegar a Cloudflare Pages)
 
-## Funcionalidades completadas
-1. **Backtester en el navegador** sobre ~44.000 velas H1 (2019-07 → 2026-07) reales de EURUSD (fuente: Dukascopy, BID).
-2. **4 estrategias configurables**:
-   - ⭐ **NY Wick 4H** (estrategia del usuario): vela 4H que abre a las 9am NY; si barre el low/high de la vela 4H anterior y cierra de vuelta (mecha), entra en contra hasta el extremo de la mecha o con R:R fijo 1:2. Compras y ventas simétricas.
-   - **FVG Pullback** (Video 1 - short): tendencia por EMA 20/50 + orden límite en Fair Value Gap a favor de tendencia, ventana horaria pre-NY. Adaptada de Nasdaq M5/M15 a EURUSD H1.
-   - **Grid Trading** (Video 2 - Pionex): rejilla de compra/venta por niveles en un rango de precio. Adaptada de cripto a EURUSD. Sin SL (riesgo alto documentado en la UI).
-   - **T3 + Range Filter** (Video 3 - DavidTech): T3(8, 0.7) + Range Filter(50, 2.5) + SL por ATR(14) y R:R 3.8. Adaptada de XAUUSD 1H a EURUSD H1.
-3. **Métricas completas**: beneficio neto, win rate, profit factor, drawdown máximo, expectativa por trade, racha máxima de pérdidas, desglose por año (gráfico + tabla), curva de equity, historial de trades y exportación CSV.
-4. **Veredicto automático** con semáforo (prometedora / frágil / no rentable / muestra insuficiente).
-5. **Generador de Expert Advisor** (.mq4 y .mq5) para la estrategia NY Wick 4H con los parámetros de la web inyectados como inputs, incluyendo:
-   - Conversión de hora del broker → UTC → hora New York con DST automático de EEUU.
-   - Gestión de riesgo por % de balance o lotes fijos, filtro de spread, 1 trade/día, cierre por tiempo, número mágico.
+## Funcionalidades completadas (v2)
+1. **Backtester multi-símbolo en el navegador**: EURUSD (~44.000 velas H1, 2019-07 → 2026-07) y XAUUSD/Oro (mismo rango). Fuente: Dukascopy, BID. Cambio de símbolo con carga automática de datos.
+2. **5 estrategias configurables**:
+   - 👑 **ORO TOTAL** (estrategia nº 1, creada a medida): tendencia EMA50/200 + pullback a EMA21 (zona ATR) + vela de rechazo + confirmación RSI + ventana de sesión NY + **filtro de noticias autónomo** (sin API externa: bloquea 8:30 NY —NFP/CPI/GDP—, miércoles FOMC 2pm, con nivel estricto para ISM y primer viernes). Gestión en dos fases: **TP1 a 1R → cierre parcial + SL a breakeven → TP2 a 2R**. Esta técnica sube el % de operaciones "no perdedoras" de forma legítima.
+   - ⭐ **NY Wick 4H** (estrategia del usuario): vela 4H de las 9am NY; mecha que barre el extremo de la vela anterior → entrada en contra con R:R 1:2. Ahora con filtro de tendencia EMA200 y filtro de noticias opcionales.
+   - **FVG Pullback** (Video 1): tendencia EMA 20/50 + orden en Fair Value Gap, ventana pre-NY.
+   - **Grid Trading** (Video 2 - Pionex): rejilla por niveles, sin SL (riesgo documentado).
+   - **T3 + Range Filter** (Video 3 - DavidTech): T3(8, 0.7) + Range Filter(50, 2.5) + SL ATR y R:R 3.8.
+3. **Optimizador automático** (grid search en el navegador): prueba cientos/miles de combinaciones, puntúa por robustez (PF + años positivos − drawdown + neto, mínimo 30 trades) y permite aplicar la mejor combinación con un clic.
+4. **Filtro de noticias autónomo** (`Engine.isNewsWindow`): 3 niveles (apagado / normal / estricto). No depende de ninguna API: usa las ventanas horarias fijas de las publicaciones económicas de EEUU.
+5. **Métricas completas**: beneficio neto, win rate, profit factor, drawdown máximo, expectativa, racha máxima de pérdidas, desglose por año, curva de equity, historial de trades y exportación CSV. Convención conservadora: si SL y TP caben en la misma vela H1, se ejecuta el SL.
+6. **Veredicto automático** con semáforo (prometedora / frágil / no rentable / muestra insuficiente).
+7. **Generador de Expert Advisor** (.mq4 y .mq5) para **ORO TOTAL** (con cierre parcial + breakeven reales vía PositionClosePartial / OrderClose parcial) y **NY Wick 4H**, con los parámetros de la web inyectados como inputs. Manejo de dígitos para oro (2/1 dígitos) y forex (5/3 dígitos). DST de EEUU automático.
+8. **Interfaz PRO**: tema dorado, banner de 4 pasos (Elige → Prueba → Optimiza → Descarga), explicaciones en lenguaje sencillo por estrategia y por campo, secciones plegables, panel "La verdad que nadie te dice" (honestidad sobre % de acierto).
 
 ## Endpoints funcionales
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/` | Interfaz principal (configuración + resultados) |
-| GET | `/static/data/EURUSD_H1.json` | Datos históricos comprimidos (columnas + delta de tiempo) |
-| GET | `/api/ea/mq4?params={json}` | Descarga EA para MetaTrader 4 |
-| GET | `/api/ea/mq5?params={json}` | Descarga EA para MetaTrader 5 |
+| GET | `/` | Interfaz principal (símbolo + estrategia + optimizador + resultados) |
+| GET | `/static/data/EURUSD_H1.json` | Datos históricos EURUSD (columnas + delta de tiempo) |
+| GET | `/static/data/XAUUSD_H1.json` | Datos históricos XAUUSD/Oro |
+| GET | `/api/ea/mq4?strategy=ORO_TOTAL&params={json}` | Descarga EA MT4 (ORO_TOTAL o NY_WICK) |
+| GET | `/api/ea/mq5?strategy=ORO_TOTAL&params={json}` | Descarga EA MT5 |
 
 ## Arquitectura de datos
-- **Datos**: velas H1 EURUSD (BID) de Dukascopy, empaquetadas en JSON compacto (`start` + deltas de tiempo + OHLC en enteros de punto).
-- **Motor de backtest**: JavaScript puro en el navegador (`public/static/engine.js`), sin servidor — instantáneo y sin límites de CPU del edge.
-- **Backend Hono**: sirve la página y genera el código MQL4/MQL5 dinámicamente (`src/ea.ts`).
-- **Sin almacenamiento persistente** (no se requiere D1/KV/R2): todo el estado vive en el navegador.
+- **Formato de datos**: JSON columnar comprimido `{pair, tf, point, start, dt[], o[], h[], l[], c[]}` — precios como enteros ÷ point, tiempos como deltas.
+- **Motor de backtest**: 100% en el navegador (JS puro) para evitar límites de CPU de Cloudflare Workers.
+- **Sin base de datos**: los datos históricos son estáticos; los parámetros viajan en la URL del EA.
 
 ## Guía de uso
-1. Elige la estrategia y ajusta sus parámetros (hora de sesión NY, R:R, mecha mínima, filtros...).
-2. Define periodo (ej. 2020-01-01 → hoy), balance inicial, % de riesgo y spread.
-3. Pulsa **Ejecutar Backtest** y analiza equity, métricas y trades año a año.
-4. Descarga el EA (.mq4/.mq5) → MetaTrader: `Archivo → Abrir carpeta de datos → MQL4|MQL5 → Experts` → compilar en MetaEditor (F7) → arrastrar al gráfico **EURUSD H1** con *Algo Trading* activado.
-5. **Valida en cuenta demo 1-3 meses** antes de considerar dinero real.
+1. Abre la web, elige el símbolo (EURUSD u ORO) y la estrategia (ORO TOTAL viene primero).
+2. Pulsa **Ejecutar Backtest** para ver cómo habría funcionado desde 2020.
+3. (Opcional) Pulsa **Optimizar** para que el sistema busque la mejor combinación de parámetros y aplícala.
+4. Descarga el EA (.mq5 o .mq4) y colócalo en la carpeta `Experts` de tu MetaTrader. Actívalo en el gráfico H1 del símbolo elegido.
 
-### Nota importante sobre el EA
-- Ajusta `InpBrokerGMTOffset` al offset GMT de tu broker (típicamente 2 o 3 en brokers EET). El EA convierte a hora de Nueva York automáticamente con DST.
-- El EA implementa la estrategia **NY Wick 4H**. Las otras 3 estrategias son backtesteable en la web.
-
-## Pendiente / próximos pasos recomendados
-- [ ] Desplegar a Cloudflare Pages (producción).
-- [ ] Completar meses de datos faltantes si Dukascopy limitó alguna descarga.
-- [ ] Generador de EA para las estrategias FVG y T3+RF.
-- [ ] Optimizador de parámetros (grid search) con tabla comparativa.
-- [ ] Más pares (GBPUSD, XAUUSD) y timeframes.
+## Advertencia honesta
+Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa cierre parcial + breakeven para maximizar el % de operaciones no perdedoras de forma legítima, pero el rendimiento pasado no garantiza resultados futuros. La web lo explica claramente al usuario.
 
 ## Despliegue
-- **Plataforma**: Cloudflare Pages (Hono + Vite)
-- **Estado**: ✅ Activo en sandbox de desarrollo
-- **Stack**: Hono + TypeScript + TailwindCSS (CDN) + Chart.js
-- **Última actualización**: 2026-08-12
-
-## Aviso de riesgo
-El trading de divisas conlleva alto riesgo de pérdida de capital. Los resultados de backtest son históricos y no garantizan rendimiento futuro. Este proyecto es educativo y no constituye asesoramiento financiero.
+- **Plataforma**: Cloudflare Pages (pendiente de elegir cuenta)
+- **Stack**: Hono + TypeScript + Vite + TailwindCSS (CDN) + Chart.js
+- **Dev local**: `npm run build && pm2 start ecosystem.config.cjs` (puerto 3000)
+- **Última actualización**: 2026-08-15

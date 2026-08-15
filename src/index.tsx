@@ -1,26 +1,32 @@
 import { Hono } from 'hono'
-import { generateMQL4, generateMQL5, DEFAULT_PARAMS, type NYWickParams } from './ea'
+import { generateMQL4, generateMQL5, generateOroTotalMQL5, generateOroTotalMQL4, DEFAULT_PARAMS, DEFAULT_ORO, type NYWickParams, type OroTotalParams } from './ea'
 
 const app = new Hono()
 
 // ---------- API: descarga de Expert Advisor ----------
 app.get('/api/ea/:version', (c) => {
-  const version = c.req.param('version') // mq4 | mq5
+  const version = c.req.param('version')
   if (version !== 'mq4' && version !== 'mq5') return c.text('Versión inválida', 400)
+  const strategy = c.req.query('strategy') || 'NY_WICK'
 
-  let params: NYWickParams = { ...DEFAULT_PARAMS }
+  let parsed: Record<string, unknown> = {}
   const raw = c.req.query('params')
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw)
-      params = { ...DEFAULT_PARAMS, ...parsed }
-    } catch { /* usar defaults */ }
+  if (raw) { try { parsed = JSON.parse(raw) } catch { /* defaults */ } }
+
+  let code: string, fname: string
+  if (strategy === 'ORO_TOTAL') {
+    const p: OroTotalParams = { ...DEFAULT_ORO, ...parsed } as OroTotalParams
+    code = version === 'mq5' ? generateOroTotalMQL5(p) : generateOroTotalMQL4(p)
+    fname = `OroTotal_EA.${version}`
+  } else {
+    const p: NYWickParams = { ...DEFAULT_PARAMS, ...parsed } as NYWickParams
+    code = version === 'mq5' ? generateMQL5(p) : generateMQL4(p)
+    fname = `NYWick4H_EA.${version}`
   }
-  const code = version === 'mq5' ? generateMQL5(params) : generateMQL4(params)
   return new Response(code, {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Content-Disposition': `attachment; filename="NYWick4H_EA.${version}"`
+      'Content-Disposition': `attachment; filename="${fname}"`
     }
   })
 })
@@ -32,106 +38,149 @@ app.get('/', (c) => {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FX Bot Lab — Backtester y Generador de EA para MetaTrader</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<title>FX Bot Lab PRO — Laboratorio de Bots de Trading</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
 <style>
   body { font-family: ui-sans-serif, system-ui, sans-serif; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  .gold-gradient { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 40%, #d97706 100%); }
+  .gold-text { background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .step-glow { box-shadow: 0 0 24px rgba(251,191,36,0.12); }
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
-<header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-20">
-  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
+<header id="main-header" class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-20">
+  <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between flex-wrap gap-3">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center">
-        <i class="fas fa-robot text-white"></i>
+      <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center shadow-lg shadow-amber-900/40">
+        <i class="fas fa-crown text-slate-900 text-lg"></i>
       </div>
       <div>
-        <h1 class="text-lg font-bold leading-tight">FX Bot Lab</h1>
-        <p class="text-xs text-slate-400">Backtester EURUSD + Generador de EA para MetaTrader 4/5</p>
+        <h1 class="text-lg font-extrabold leading-tight">FX Bot Lab <span class="gold-text">PRO</span></h1>
+        <p class="text-[11px] text-slate-400">Prueba estrategias en el pasado · Descarga tu bot para MetaTrader</p>
       </div>
     </div>
-    <div id="data-status" class="text-xs text-slate-400"><i class="fas fa-spinner fa-spin mr-1.5"></i>Cargando datos históricos…</div>
+    <div id="data-status" class="text-xs text-slate-400"><i class="fas fa-spinner fa-spin mr-1.5"></i>Cargando datos…</div>
   </div>
 </header>
 
 <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-  <!-- Aviso de riesgo -->
-  <section id="risk-warning" class="rounded-xl border border-amber-800/60 bg-amber-900/20 p-4 text-sm text-amber-200/90">
-    <i class="fas fa-triangle-exclamation mr-2"></i>
-    <b>Aviso de riesgo:</b> el trading de divisas conlleva alto riesgo de pérdida de capital. Un backtest usa datos históricos y <b>no garantiza resultados futuros</b> (no incluye deslizamiento, noticias ni condiciones cambiantes del broker). Usa siempre una <b>cuenta demo</b> antes de operar con dinero real. Esto no es asesoramiento financiero.
+  <!-- Pasos visuales -->
+  <section id="steps-banner" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
+      <span class="w-8 h-8 rounded-full gold-gradient text-slate-900 font-extrabold flex items-center justify-center shrink-0">1</span>
+      <span class="text-xs text-slate-300 leading-snug"><b>Elige</b> mercado y estrategia</span>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
+      <span class="w-8 h-8 rounded-full gold-gradient text-slate-900 font-extrabold flex items-center justify-center shrink-0">2</span>
+      <span class="text-xs text-slate-300 leading-snug"><b>Prueba</b> cómo le habría ido desde 2020</span>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
+      <span class="w-8 h-8 rounded-full gold-gradient text-slate-900 font-extrabold flex items-center justify-center shrink-0">3</span>
+      <span class="text-xs text-slate-300 leading-snug"><b>Optimiza</b> con 1 clic (busca lo mejor solo)</span>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
+      <span class="w-8 h-8 rounded-full gold-gradient text-slate-900 font-extrabold flex items-center justify-center shrink-0">4</span>
+      <span class="text-xs text-slate-300 leading-snug"><b>Descarga</b> tu bot para MetaTrader</span>
+    </div>
   </section>
 
   <div class="grid lg:grid-cols-3 gap-6">
 
     <!-- Panel de configuración -->
     <section id="config-panel" class="lg:col-span-1 space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="font-bold text-base mb-3"><i class="fas fa-sliders text-emerald-400 mr-2"></i>1. Estrategia</h2>
-        <select id="strategy-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-emerald-500 outline-none">
-          <option value="NY_WICK">⭐ NY Wick 4H (Tu estrategia)</option>
+
+      <div class="bg-slate-900 border border-amber-700/40 rounded-2xl p-5 step-glow">
+        <h2 class="font-bold text-base mb-3"><i class="fas fa-earth-americas text-amber-400 mr-2"></i>Mercado</h2>
+        <select id="symbol-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
+          <option value="EURUSD">💶 EURUSD — Euro / Dólar</option>
+          <option value="XAUUSD">🥇 XAUUSD — ORO</option>
+        </select>
+
+        <h2 class="font-bold text-base mb-3 mt-5"><i class="fas fa-chess text-amber-400 mr-2"></i>Estrategia</h2>
+        <select id="strategy-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
+          <option value="ORO_TOTAL">🏆 ORO TOTAL — Estrategia #1</option>
+          <option value="NY_WICK">⭐ NY Wick 4H (tuya, mejorada)</option>
           <option value="FVG_PULLBACK">FVG Pullback (Video 1)</option>
-          <option value="GRID">Grid Trading (Video 2)</option>
+          <option value="GRID">Grid Trading (Video 2) ⚠️</option>
           <option value="T3_RF">T3 + Range Filter (Video 3)</option>
         </select>
         <p id="strategy-desc" class="text-xs text-slate-400 mt-3 leading-relaxed"></p>
+        <p id="strategy-simple" class="text-xs text-amber-200/80 mt-2 leading-relaxed bg-amber-900/20 border border-amber-800/40 rounded-lg p-2.5"></p>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="font-bold text-base mb-2"><i class="fas fa-gear text-emerald-400 mr-2"></i>2. Parámetros de la estrategia</h2>
-        <div id="strategy-fields"></div>
-      </div>
+      <details class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" open>
+        <summary class="font-bold text-sm p-4 cursor-pointer select-none hover:bg-slate-800/50"><i class="fas fa-sliders text-amber-400 mr-2"></i>Ajustes de la estrategia</summary>
+        <div id="strategy-fields" class="px-5 pb-4"></div>
+      </details>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="font-bold text-base mb-2"><i class="fas fa-wallet text-emerald-400 mr-2"></i>3. Cuenta y periodo</h2>
-        <div id="common-fields"></div>
-      </div>
+      <details class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <summary class="font-bold text-sm p-4 cursor-pointer select-none hover:bg-slate-800/50"><i class="fas fa-wallet text-amber-400 mr-2"></i>Cuenta, riesgo y fechas</summary>
+        <div id="common-fields" class="px-5 pb-4"></div>
+      </details>
 
-      <button id="run-btn" disabled class="w-full bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl transition text-sm shadow-lg shadow-emerald-900/40">
-        <i class="fas fa-play mr-2"></i>Ejecutar Backtest
+      <button id="run-btn" disabled class="w-full gold-gradient hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-slate-900 font-extrabold py-4 rounded-xl transition text-sm shadow-lg shadow-amber-900/40">
+        <i class="fas fa-play mr-2"></i>Probar Estrategia
+      </button>
+
+      <button id="optimize-btn" disabled class="w-full bg-slate-800 hover:bg-slate-700 border border-amber-700/50 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 font-bold py-3 rounded-xl transition text-sm">
+        <i class="fas fa-wand-magic-sparkles mr-2"></i>Optimizar automáticamente
       </button>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="font-bold text-base mb-2"><i class="fas fa-download text-cyan-400 mr-2"></i>4. Bot para MetaTrader</h2>
-        <p class="text-xs text-slate-400 mb-3 leading-relaxed">Descarga el Expert Advisor con <b>tus parámetros actuales</b> ya configurados. Instálalo en MT4/MT5 para operar automáticamente (primero en demo).</p>
-        <p id="ea-strategy-note" class="hidden text-xs text-amber-300/90 mb-3"><i class="fas fa-circle-info mr-1"></i>El EA descargable implementa la estrategia <b>NY Wick 4H</b>. Selecciónala arriba para que los parámetros descargados coincidan con tu backtest.</p>
+        <h2 class="font-bold text-base mb-2"><i class="fas fa-robot text-amber-400 mr-2"></i>Tu Bot para MetaTrader</h2>
+        <p class="text-xs text-slate-400 mb-3 leading-relaxed">Descarga el robot con <b>tus ajustes actuales</b> ya dentro. Disponible para <b>ORO TOTAL</b> y <b>NY Wick 4H</b>.</p>
+        <p id="ea-strategy-note" class="hidden text-xs text-amber-300/90 mb-3"><i class="fas fa-circle-info mr-1"></i>El bot descargable existe para ORO TOTAL y NY Wick 4H. Selecciona una de ellas.</p>
         <div class="grid grid-cols-2 gap-3">
-          <button id="dl-mq4" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-file-code mr-1.5 text-cyan-400"></i>MT4 (.mq4)</button>
-          <button id="dl-mq5" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-file-code mr-1.5 text-emerald-400"></i>MT5 (.mq5)</button>
+          <button id="dl-mq4" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-download mr-1.5 text-cyan-400"></i>MT4</button>
+          <button id="dl-mq5" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-download mr-1.5 text-amber-400"></i>MT5</button>
         </div>
       </div>
     </section>
 
     <!-- Panel de resultados -->
     <section class="lg:col-span-2 space-y-4">
+
+      <!-- Optimizador -->
+      <div id="optimizer-panel" class="hidden bg-slate-900 border border-amber-700/40 rounded-2xl p-5 step-glow">
+        <h3 class="font-bold text-sm mb-3"><i class="fas fa-wand-magic-sparkles text-amber-400 mr-2"></i>Optimizador automático</h3>
+        <div id="opt-progress-wrap" class="hidden mb-3">
+          <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+            <div id="opt-progress-bar" class="gold-gradient h-2.5 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <p id="opt-progress-text" class="text-xs text-slate-400 mt-2">Iniciando…</p>
+        </div>
+        <div id="opt-results"></div>
+      </div>
+
       <div id="results-section" class="hidden space-y-4">
         <div id="verdict"></div>
         <div id="metrics-grid" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <h3 class="font-bold text-sm mb-3"><i class="fas fa-chart-line text-emerald-400 mr-2"></i>Curva de Equity</h3>
+          <h3 class="font-bold text-sm mb-3"><i class="fas fa-chart-line text-amber-400 mr-2"></i>Evolución de tu dinero (curva de equity)</h3>
           <div class="h-72"><canvas id="equity-chart"></canvas></div>
         </div>
 
         <div class="grid md:grid-cols-2 gap-4">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <h3 class="font-bold text-sm mb-3"><i class="fas fa-chart-column text-cyan-400 mr-2"></i>Resultado por año</h3>
+            <h3 class="font-bold text-sm mb-3"><i class="fas fa-chart-column text-amber-400 mr-2"></i>Resultado por año</h3>
             <div class="h-56"><canvas id="year-chart"></canvas></div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-auto">
-            <h3 class="font-bold text-sm mb-3"><i class="fas fa-calendar text-cyan-400 mr-2"></i>Detalle anual</h3>
+            <h3 class="font-bold text-sm mb-3"><i class="fas fa-calendar text-amber-400 mr-2"></i>Detalle anual</h3>
             <table id="year-table" class="w-full text-sm"></table>
           </div>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h3 class="font-bold text-sm"><i class="fas fa-list text-emerald-400 mr-2"></i>Historial de trades <span id="trades-count-note" class="text-xs text-slate-500 font-normal ml-2"></span></h3>
+            <h3 class="font-bold text-sm"><i class="fas fa-list text-amber-400 mr-2"></i>Cada operación, una por una <span id="trades-count-note" class="text-xs text-slate-500 font-normal ml-2"></span></h3>
             <button id="export-csv" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-1.5 transition"><i class="fas fa-file-csv mr-1.5 text-emerald-400"></i>Exportar CSV</button>
           </div>
           <div class="overflow-auto max-h-96">
@@ -141,34 +190,52 @@ app.get('/', (c) => {
       </div>
 
       <!-- Guía inicial -->
-      <div id="intro-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-        <h2 class="font-bold text-lg"><i class="fas fa-graduation-cap text-emerald-400 mr-2"></i>Cómo funciona</h2>
-        <ol class="space-y-3 text-sm text-slate-300">
-          <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-emerald-900/60 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">1</span><span><b>Elige y configura una estrategia.</b> Incluye tu estrategia NY Wick 4H (vela de las 9am NY con barrido de mecha, R:R 1:2) y 3 estrategias extraídas de tus videos, adaptadas a EURUSD.</span></li>
-          <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-emerald-900/60 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">2</span><span><b>Ejecuta el backtest.</b> Simula la estrategia sobre velas reales de EURUSD (Dukascopy) desde 2019/2020 hasta hoy: verás cómo le habría ido año a año, con drawdown, win rate y cada trade.</span></li>
-          <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-emerald-900/60 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">3</span><span><b>Descarga el Expert Advisor.</b> Genera el bot .mq4/.mq5 con tus parámetros y cárgalo en MetaTrader: <span class="text-slate-400">Archivo → Abrir carpeta de datos → MQL4/MQL5 → Experts → compila en MetaEditor (F7) → arrástralo al gráfico EURUSD H1 con "Algo Trading" activado.</span></span></li>
-          <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-emerald-900/60 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">4</span><span><b>Valida en demo.</b> Deja el bot en una cuenta demo 1-3 meses y compara con el backtest antes de considerar dinero real.</span></span></li>
-        </ol>
-        <div class="text-xs text-slate-500 border-t border-slate-800 pt-4">
-          <b class="text-slate-400">Estrategias de tus videos:</b>
-          Video 1 (short): FVG + tendencia antes de apertura NY (Nasdaq M5/M15) → adaptada a EURUSD H1 ·
-          Video 2: Grid trading Pionex en cripto → adaptada a rango EURUSD ·
-          Video 3: DavidTech T3+Range Filter en oro 1H → adaptada a EURUSD H1.
+      <div id="intro-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="text-center py-4">
+          <div class="w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center mx-auto mb-4 shadow-xl shadow-amber-900/40">
+            <i class="fas fa-crown text-slate-900 text-2xl"></i>
+          </div>
+          <h2 class="font-extrabold text-2xl">Bienvenido a tu laboratorio de bots</h2>
+          <p class="text-sm text-slate-400 mt-2 max-w-xl mx-auto">Aquí compruebas <b class="text-amber-300">con datos reales del pasado</b> si una estrategia gana o pierde ANTES de arriesgar un solo dólar. Luego te llevas el bot listo para MetaTrader.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-gradient-to-br from-amber-900/30 to-slate-900 border border-amber-700/40 rounded-xl p-4">
+            <h3 class="font-bold text-sm text-amber-300 mb-2"><i class="fas fa-trophy mr-1.5"></i>ORO TOTAL — la estrategia #1</h3>
+            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+              <li>✅ Solo opera a favor de la tendencia (nunca contra la corriente)</li>
+              <li>✅ Espera el retroceso perfecto con confirmación (EMA 21 + RSI + vela de rechazo)</li>
+              <li>🛡️ <b>Evita las noticias</b> que sacuden el mercado (NFP, CPI, Fed) de forma autónoma</li>
+              <li>💰 Cobra la mitad rápido (1R) y protege el resto: <b>ya no puede perder</b></li>
+              <li>🥇 Diseñada para ORO (XAUUSD) y también funciona en EURUSD</li>
+            </ul>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-700/60 rounded-xl p-4">
+            <h3 class="font-bold text-sm text-slate-200 mb-2"><i class="fas fa-wand-magic-sparkles mr-1.5 text-amber-400"></i>Optimizador con 1 clic</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-2">¿No sabes qué ajustes usar? Pulsa <b>"Optimizar automáticamente"</b> y el sistema probará cientos de combinaciones por ti, mostrándote el Top 10 ordenado por solidez (no solo ganancia: también consistencia año a año y bajo riesgo).</p>
+            <p class="text-xs text-slate-400 leading-relaxed">Luego pulsa <b>Aplicar</b> en la que te guste y descarga el bot con esos ajustes exactos.</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/40 border border-slate-700/60 rounded-xl p-4">
+          <h3 class="font-bold text-sm mb-2"><i class="fas fa-shield-halved text-amber-400 mr-1.5"></i>La verdad que nadie te dice</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Nadie puede garantizar 90-100% de aciertos de forma sostenida — desconfía de quien lo prometa. Lo que SÍ existe: estrategias con ventaja estadística real (Profit Factor > 1.3), riesgo controlado y consistencia. ORO TOTAL usa toma parcial de beneficios + breakeven, la técnica legítima que más eleva el % de acierto. Valida siempre en <b>cuenta demo</b> antes de usar dinero real.</p>
         </div>
       </div>
     </section>
   </div>
 </main>
 
-<footer class="border-t border-slate-800 mt-8">
+<footer id="main-footer" class="border-t border-slate-800 mt-8">
   <div class="max-w-7xl mx-auto px-4 py-5 text-xs text-slate-500 flex flex-wrap gap-2 justify-between">
-    <span>FX Bot Lab · Datos históricos: Dukascopy (BID, H1) · Simulación educativa</span>
-    <span>El trading conlleva riesgo. No es asesoramiento financiero.</span>
+    <span>FX Bot Lab PRO · Datos: Dukascopy (BID, H1) · Herramienta educativa</span>
+    <span>El trading conlleva alto riesgo. No es asesoramiento financiero.</span>
   </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="/static/engine.js"></script>
+<script src="/static/optimizer.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>`)

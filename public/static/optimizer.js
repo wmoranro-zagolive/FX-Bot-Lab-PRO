@@ -1,0 +1,127 @@
+/* ============================================================
+   FX BOT LAB — Optimizador automático (grid search)
+   Prueba cientos de combinaciones y rankea por robustez.
+   ============================================================ */
+
+const Optimizer = (() => {
+
+  // Espacios de búsqueda por estrategia (combinaciones razonables)
+  const SPACES = {
+    ORO_TOTAL: {
+      emaTrendFast: [50],
+      emaTrendSlow: [200],
+      emaPullback: [13, 21, 34],
+      pullbackZoneATR: [0.3, 0.5],
+      rejectionPct: [50, 60],
+      rsiBuyMin: [45, 50],
+      rsiSellMax: [50, 55],
+      atrMultSL: [1.5, 2.0],
+      tp1R: [1.0],
+      tp2R: [2.0, 3.0],
+      partialPct: [50, 70],
+      newsFilter: [1],
+      sessionStartNY: [2, 3],
+      sessionEndNY: [11, 12],
+      maxTradesPerDay: [2],
+      direction: ['both']
+    },
+    NY_WICK: {
+      sessionHourNY: [8, 9],
+      direction: ['both', 'sell', 'buy'],
+      requireSweep: [true, false],
+      minWickPips: [5, 10, 15],
+      tpMode: ['candleLow', 'rr'],
+      rr: [1.5, 2],
+      useTrendFilter: [true, false],
+      newsFilter: [0, 1]
+    },
+    FVG_PULLBACK: {
+      emaFast: [20, 34],
+      emaSlow: [50, 100],
+      minGapPips: [3, 5, 8],
+      rr: [1.5, 2, 2.5],
+      useSessionFilter: [true],
+      sessionStartNY: [2, 7],
+      sessionEndNY: [11],
+      newsFilter: [0, 1],
+      direction: ['both']
+    },
+    T3_RF: {
+      t3Length: [8, 12],
+      t3Factor: [0.7],
+      rfPeriod: [50, 100],
+      rfMult: [2.5, 3.5],
+      atrMult: [1.5, 2, 3],
+      rr: [2, 3, 3.8],
+      closeOnReversal: [true, false],
+      direction: ['both'],
+      newsFilter: [0, 1]
+    }
+  };
+
+  function* combos(space) {
+    const keys = Object.keys(space);
+    const idx = keys.map(() => 0);
+    while (true) {
+      const c = {};
+      keys.forEach((k, j) => c[k] = space[k][idx[j]]);
+      yield c;
+      let j = keys.length - 1;
+      while (j >= 0) {
+        idx[j]++;
+        if (idx[j] < space[keys[j]].length) break;
+        idx[j] = 0; j--;
+      }
+      if (j < 0) return;
+    }
+  }
+
+  function countCombos(space) {
+    return Object.values(space).reduce((a, v) => a * v.length, 1);
+  }
+
+  // Puntuación de robustez: prioriza PF y estabilidad, penaliza DD y pocas muestras
+  function score(r) {
+    if (r.totalTrades < 30) return -1e9;
+    const pf = Math.min(r.profitFactor, 3);
+    const ddPenalty = r.maxDrawdownPct / 100;
+    const years = Object.values(r.byYear);
+    const posYears = years.filter(y => y.pnl > 0).length;
+    const yearConsistency = years.length ? posYears / years.length : 0;
+    return (pf - 1) * 2 + yearConsistency * 1.5 - ddPenalty * 1.2 + Math.min(r.netProfitPct, 200) / 200;
+  }
+
+  async function optimize(strategy, baseParams, onProgress) {
+    const space = SPACES[strategy];
+    if (!space) throw new Error('El optimizador no soporta esta estrategia (Grid es demasiado dependiente del rango elegido)');
+    const total = countCombos(space);
+    const results = [];
+    let done = 0;
+    for (const combo of combos(space)) {
+      const params = { ...baseParams, ...combo };
+      // coherencias
+      if (params.emaFast >= params.emaSlow) { done++; continue; }
+      try {
+        const r = Engine.run(strategy, params);
+        results.push({
+          combo, score: score(r),
+          winRate: r.winRate, profitFactor: r.profitFactor,
+          netProfitPct: r.netProfitPct, maxDrawdownPct: r.maxDrawdownPct,
+          totalTrades: r.totalTrades,
+          posYears: Object.values(r.byYear).filter(y => y.pnl > 0).length,
+          totalYears: Object.keys(r.byYear).length
+        });
+      } catch (e) { /* combo inválido */ }
+      done++;
+      if (done % 10 === 0) {
+        onProgress && onProgress(done, total);
+        await new Promise(rs => setTimeout(rs, 0)); // ceder al UI
+      }
+    }
+    onProgress && onProgress(total, total);
+    results.sort((a, b) => b.score - a.score);
+    return { results: results.slice(0, 10), total };
+  }
+
+  return { optimize, countCombos, SPACES };
+})();
