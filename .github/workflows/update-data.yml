@@ -1,0 +1,55 @@
+name: 🔄 Actualización automática de datos + re-validación
+
+on:
+  schedule:
+    # Semanal: cada domingo 06:00 UTC (1:00 am Colombia) — datos de la semana cerrada
+    - cron: '0 6 * * 0'
+    # Mensual profundo: día 2 de cada mes 06:30 UTC — asegura el mes completo publicado
+    - cron: '30 6 2 * *'
+  workflow_dispatch: {}   # botón "Run workflow" manual en GitHub
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 📥 Descargar velas frescas (Dukascopy H1)
+        run: python3 scripts/update_data.py XAUUSD EURUSD
+
+      - name: 🔬 Re-validar estrategias con datos frescos
+        id: revalidate
+        continue-on-error: true
+        run: node scripts/revalidate.cjs
+
+      - name: 📝 Commit y push si hay cambios
+        run: |
+          git config user.name "fxbotlab-bot"
+          git config user.email "actions@github.com"
+          git add public/static/data/*.json scripts/health_report.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios — nada que subir"
+          else
+            LAST=$(node -e "const r=require('./scripts/health_report.json');console.log(r.dataLastCandle)")
+            git commit -m "🔄 Datos actualizados automáticamente hasta ${LAST} + informe de salud"
+            git push
+          fi
+
+      - name: ⚠️ Marcar aviso si alguna estrategia se degradó
+        if: steps.revalidate.outcome == 'failure'
+        run: |
+          echo "::warning title=Estrategia degradada::Alguna estrategia cayó por debajo de sus umbrales de salud. Revisa scripts/health_report.json antes de seguir operando en real."
+          exit 1
