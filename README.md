@@ -64,3 +64,7 @@ Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa 
 - **Dev local**: `npm run build && pm2 start ecosystem.config.cjs` (puerto 3000)
 - **Recursos auto-alojados**: Tailwind, FontAwesome y Chart.js se sirven localmente (sin CDNs externos)
 - **Última actualización**: 2026-08-16 (v5: DEPREDADOR modo agresivo validado con 4,896+ combos + v4: MEGA GANADORA + botones de configuración)
+
+## Pares investigados y descartados (honestidad del laboratorio)
+- **AUDCAD** (investigado 2026-08-16): descargadas 44,682 velas H1 reales (2019-2026) y probados **13,632 combinaciones** sobre 4 familias de estrategias (ORO_TOTAL, LONDON_BREAKOUT, T3_RF, FVG_PULLBACK). Resultado: **NO rentable** — 0% de combos rentables en 3 familias; en Londres solo 0.8% rentables y ninguno robusto (mejor caso: PF 1.19 con solo 78 trades y 5/7 años). Motivo estructural: AUDCAD es un par de rango con volatilidad muy baja (dos economías ligadas a materias primas que se mueven juntas) — no genera las tendencias ni rupturas que nuestros motores explotan. **Veredicto: seguir en XAUUSD.**
+- **EURUSD**: rentable solo para LONDON_BREAKOUT (PF 1.15); ORO_TOTAL y DEPREDADOR no rentables. XAUUSD sigue siendo el par óptimo.
