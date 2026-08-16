@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { generateMQL4, generateMQL5, generateOroTotalMQL5, generateOroTotalMQL4, DEFAULT_PARAMS, DEFAULT_ORO, type NYWickParams, type OroTotalParams } from './ea'
+import { generateMQL4, generateMQL5, generateOroTotalMQL5, generateOroTotalMQL4, generateLondonBreakoutMQL5, generateLondonBreakoutMQL4, DEFAULT_PARAMS, DEFAULT_ORO, DEFAULT_LB, type NYWickParams, type OroTotalParams, type LondonBreakoutParams } from './ea'
 
 const app = new Hono()
 
@@ -18,6 +18,10 @@ app.get('/api/ea/:version', (c) => {
     const p: OroTotalParams = { ...DEFAULT_ORO, ...parsed } as OroTotalParams
     code = version === 'mq5' ? generateOroTotalMQL5(p) : generateOroTotalMQL4(p)
     fname = `OroTotal_EA.${version}`
+  } else if (strategy === 'LONDON_BREAKOUT') {
+    const p: LondonBreakoutParams = { ...DEFAULT_LB, ...parsed } as LondonBreakoutParams
+    code = version === 'mq5' ? generateLondonBreakoutMQL5(p) : generateLondonBreakoutMQL4(p)
+    fname = `LondonBreakout_EA.${version}`
   } else {
     const p: NYWickParams = { ...DEFAULT_PARAMS, ...parsed } as NYWickParams
     code = version === 'mq5' ? generateMQL5(p) : generateMQL4(p)
@@ -105,6 +109,7 @@ app.get('/', (c) => {
         <h2 class="font-bold text-base mb-3 mt-5"><i class="fas fa-chess text-amber-400 mr-2"></i>Estrategia</h2>
         <select id="strategy-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
           <option value="ORO_TOTAL">🏆 ORO TOTAL — Estrategia #1</option>
+          <option value="LONDON_BREAKOUT">🌅 Ruptura de Londres — Estrategia #2</option>
           <option value="NY_WICK">⭐ NY Wick 4H (tuya, mejorada)</option>
           <option value="FVG_PULLBACK">FVG Pullback (Video 1)</option>
           <option value="GRID">Grid Trading (Video 2) ⚠️</option>
@@ -135,7 +140,7 @@ app.get('/', (c) => {
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h2 class="font-bold text-base mb-2"><i class="fas fa-robot text-amber-400 mr-2"></i>Tu Bot para MetaTrader</h2>
         <p class="text-xs text-slate-400 mb-3 leading-relaxed">Descarga el robot con <b>tus ajustes actuales</b> ya dentro. Disponible para <b>ORO TOTAL</b> y <b>NY Wick 4H</b>.</p>
-        <p id="ea-strategy-note" class="hidden text-xs text-amber-300/90 mb-3"><i class="fas fa-circle-info mr-1"></i>El bot descargable existe para ORO TOTAL y NY Wick 4H. Selecciona una de ellas.</p>
+        <p id="ea-strategy-note" class="hidden text-xs text-amber-300/90 mb-3"><i class="fas fa-circle-info mr-1"></i>El bot descargable existe para ORO TOTAL, Ruptura de Londres y NY Wick 4H. Selecciona una de ellas.</p>
         <div class="grid grid-cols-2 gap-3">
           <button id="dl-mq4" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-download mr-1.5 text-cyan-400"></i>MT4</button>
           <button id="dl-mq5" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2.5 text-sm font-medium transition"><i class="fas fa-download mr-1.5 text-amber-400"></i>MT5</button>

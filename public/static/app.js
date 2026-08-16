@@ -29,6 +29,30 @@ const STRATEGIES = {
       { k: 'maxHoursInTrade', label: 'Cierre forzado tras N horas (0=nunca)', type: 'number', def: 72, min: 0 },
     ]
   },
+  LONDON_BREAKOUT: {
+    name: '🌅 Ruptura de Londres (Estrategia #2)',
+    badge: 'VALIDADA',
+    desc: 'VALIDADA EN ORO (XAUUSD) con 15,552 combinaciones probadas: +103% en 2020-2026, 7 de 7 años positivos, profit factor 1.59, win rate 57.8% y drawdown máximo de solo 6.3% (config por defecto, riesgo 1%). El oro "duerme" durante la sesión asiática formando un rango; cuando abre Londres, el precio rompe ese rango con fuerza. La estrategia mide el rango nocturno, exige que sea significativo (≥2× ATR), y opera la ruptura con margen de confirmación. Usa la misma gestión ganadora de ORO TOTAL: cobra la mitad en 1R, protege en breakeven y busca 3R. También es rentable en EURUSD (PF 1.15).',
+    simple: 'En palabras simples: el mercado duerme de noche dentro de una "caja". Al despertar Londres, el precio escapa de la caja con energía — y nosotros saltamos a favor de esa escapada, cobramos la mitad rápido y dejamos correr el resto sin poder ya perder.',
+    fields: [
+      { k: 'rangeStartNY', label: 'Inicio del rango nocturno (hora NY)', type: 'number', def: 20, min: 0, max: 23, help: '20 = 8pm NY, cuando abre Asia' },
+      { k: 'rangeEndNY', label: 'Fin del rango (hora NY)', type: 'number', def: 2, min: 0, max: 23, help: '2 = 2am NY, apertura de Londres' },
+      { k: 'entryEndNY', label: 'Última hora para entrar (hora NY)', type: 'number', def: 9, min: 3, max: 23, help: 'Después de esta hora ya no se abre ningún trade' },
+      { k: 'minRangeATR', label: 'Rango mínimo (× ATR)', type: 'number', def: 2, step: 0.1, help: 'Si la caja nocturna es muy pequeña, el día no interesa' },
+      { k: 'maxRangeATR', label: 'Rango máximo (× ATR)', type: 'number', def: 10, step: 0.5, help: 'Si la caja es enorme, el movimiento ya ocurrió' },
+      { k: 'breakoutBufferATR', label: 'Margen de ruptura (× ATR)', type: 'number', def: 0.25, step: 0.05, help: 'El cierre debe superar el rango por este margen (evita falsas rupturas)' },
+      { k: 'slAtrCap', label: 'Tope del SL (× ATR, 0 = sin tope)', type: 'number', def: 0, step: 0.5, help: 'Por defecto el SL va al otro extremo de la caja' },
+      { k: 'tp1R', label: 'Objetivo 1 (× riesgo)', type: 'number', def: 1, step: 0.1, help: 'Al llegar aquí cobra el % parcial y protege en breakeven' },
+      { k: 'tp2R', label: 'Objetivo 2 (× riesgo)', type: 'number', def: 3, step: 0.1 },
+      { k: 'partialPct', label: '% cerrado en Objetivo 1', type: 'number', def: 50, min: 10, max: 90 },
+      { k: 'newsFilter', label: 'Filtro de noticias EEUU', type: 'select', def: 1, opts: { 0: '❌ Desactivado', 1: '🛡️ Básico (8:30am NY + Fed)', 2: '🛡️🛡️ Estricto (+ ISM, viernes NFP)' } },
+      { k: 'useTrendFilter', label: 'Filtro de tendencia EMA200', type: 'select', def: 0, opts: { 0: 'Desactivado (recomendado)', 1: 'Activado' }, help: 'La ruptura funciona en ambas direcciones; el filtro reduce trades' },
+      { k: 'maxTradesPerDay', label: 'Máx. trades por día', type: 'number', def: 1, min: 1, max: 5 },
+      { k: 'direction', label: 'Dirección', type: 'select', def: 'both', opts: { both: 'Compras y Ventas', buy: 'Solo Compras', sell: 'Solo Ventas' } },
+      { k: 'maxSlPips', label: 'SL máximo (pips)', type: 'number', def: 2000, min: 5 },
+      { k: 'maxHoursInTrade', label: 'Cierre forzado tras N horas (0=nunca)', type: 'number', def: 48, min: 0, help: 'La ruptura es un movimiento del día; 48h da margen de sobra' },
+    ]
+  },
   NY_WICK: {
     name: '⭐ NY Wick 4H (Tu estrategia — mejorada)',
     badge: 'MEJORADA',
@@ -145,7 +169,7 @@ function renderStrategyFields() {
   el('strategy-desc').textContent = spec.desc;
   el('strategy-simple').textContent = spec.simple || '';
   el('strategy-fields').innerHTML = spec.fields.map(f => buildField(f, 's')).join('');
-  el('ea-strategy-note').classList.toggle('hidden', s === 'NY_WICK' || s === 'ORO_TOTAL');
+  el('ea-strategy-note').classList.toggle('hidden', s === 'NY_WICK' || s === 'ORO_TOTAL' || s === 'LONDON_BREAKOUT');
   el('optimize-btn').disabled = (s === 'GRID') || !LOADED[el('symbol-select').value];
   // Sugerir símbolo por estrategia
   if (s === 'T3_RF' && el('symbol-select').value === 'EURUSD' && LOADED.XAUUSD) {

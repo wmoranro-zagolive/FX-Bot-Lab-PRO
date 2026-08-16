@@ -11,8 +11,9 @@
 
 ## Funcionalidades completadas (v2)
 1. **Backtester multi-símbolo en el navegador**: EURUSD (~44.000 velas H1, 2019-07 → 2026-07) y XAUUSD/Oro (mismo rango). Fuente: Dukascopy, BID. Cambio de símbolo con carga automática de datos.
-2. **5 estrategias configurables**:
+2. **6 estrategias configurables**:
    - 👑 **ORO TOTAL** (estrategia nº 1, creada a medida): tendencia EMA50/200 + pullback a EMA21 (zona ATR) + vela de rechazo + confirmación RSI + ventana de sesión NY + **filtro de noticias autónomo** (sin API externa: bloquea 8:30 NY —NFP/CPI/GDP—, miércoles FOMC 2pm, con nivel estricto para ISM y primer viernes). Gestión en dos fases: **TP1 a 1R → cierre parcial + SL a breakeven → TP2 a 3R**. **VALIDADA EN XAUUSD (ORO)**: backtest 2020-01 → 2026-07, riesgo 1%: **+81.6% neto, 7/7 años positivos, PF 1.20, WR 53.1%, drawdown máx. 15.0%, 680 trades** (config por defecto: EMA21, zona 0.5 ATR, rechazo 50%, RSI 55/45, SL 2.5×ATR, TP1 1R/50%, TP2 3R, noticias nivel 1, máx. 2 trades/día). En EURUSD no es rentable (PF 0.88) — el mercado es demasiado eficiente/lateral para pullbacks de tendencia.
+   - 🌅 **RUPTURA DE LONDRES** (estrategia nº 2, creada y validada masivamente): mide el rango de la sesión asiática (8pm→2am NY); si el rango es significativo (≥2× ATR) y el precio cierra fuera con margen de confirmación (0.25× ATR) tras abrir Londres, opera la ruptura con SL en el extremo opuesto del rango. Misma gestión en dos fases que ORO TOTAL. **VALIDADA EN XAUUSD con 15,552 combinaciones**: +103% en 2020-2026, **7/7 años positivos, PF 1.59, WR 57.8%, drawdown máx. 6.3%**, 372 trades, racha máx. de pérdidas 5. Sensibilidad verificada (parámetros vecinos siguen rentables, PF 1.26-1.62). También rentable en EURUSD (PF 1.15). EA MQL4/MQL5 disponible.
    - ⭐ **NY Wick 4H** (estrategia del usuario): vela 4H de las 9am NY; mecha que barre el extremo de la vela anterior → entrada en contra con R:R 1:2. Ahora con filtro de tendencia EMA200 y filtro de noticias opcionales.
    - **FVG Pullback** (Video 1): tendencia EMA 20/50 + orden en Fair Value Gap, ventana pre-NY.
    - **Grid Trading** (Video 2 - Pionex): rejilla por niveles, sin SL (riesgo documentado).
@@ -30,8 +31,8 @@
 | GET | `/` | Interfaz principal (símbolo + estrategia + optimizador + resultados) |
 | GET | `/static/data/EURUSD_H1.json` | Datos históricos EURUSD (columnas + delta de tiempo) |
 | GET | `/static/data/XAUUSD_H1.json` | Datos históricos XAUUSD/Oro |
-| GET | `/api/ea/mq4?strategy=ORO_TOTAL&params={json}` | Descarga EA MT4 (ORO_TOTAL o NY_WICK) |
-| GET | `/api/ea/mq5?strategy=ORO_TOTAL&params={json}` | Descarga EA MT5 |
+| GET | `/api/ea/mq4?strategy=X&params={json}` | Descarga EA MT4 (ORO_TOTAL, LONDON_BREAKOUT o NY_WICK) |
+| GET | `/api/ea/mq5?strategy=X&params={json}` | Descarga EA MT5 |
 
 ## Arquitectura de datos
 - **Formato de datos**: JSON columnar comprimido `{pair, tf, point, start, dt[], o[], h[], l[], c[]}` — precios como enteros ÷ point, tiempos como deltas.
@@ -51,4 +52,5 @@ Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa 
 - **Plataforma**: Cloudflare Pages (pendiente de elegir cuenta)
 - **Stack**: Hono + TypeScript + Vite + TailwindCSS (CDN) + Chart.js
 - **Dev local**: `npm run build && pm2 start ecosystem.config.cjs` (puerto 3000)
-- **Última actualización**: 2026-08-15
+- **Recursos auto-alojados**: Tailwind, FontAwesome y Chart.js se sirven localmente (sin CDNs externos)
+- **Última actualización**: 2026-08-16

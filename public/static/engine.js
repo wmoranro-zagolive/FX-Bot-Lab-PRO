@@ -343,6 +343,153 @@ const Engine = (() => {
   }
 
   /* ============================================================
+     ESTRATEGIA LONDON_BREAKOUT (Ruptura de Londres)
+     El precio consolida en la sesión asiática y rompe al abrir
+     Londres. Se opera la ruptura del rango asiático con filtros
+     de tamaño de rango, tendencia y noticias, y la misma gestión
+     en dos fases de ORO TOTAL (TP1 parcial + breakeven + TP2).
+     ============================================================ */
+  function runLondonBreakout(p) {
+    const D = CURRENT;
+    const { ts, o, h, l, c } = D;
+    const PIP = D.pip;
+    const [i0raw, i1] = rangeIndexes(D, p.from, p.to);
+    const acc = makeAccount(p.initialBalance);
+    const spread = p.spreadPips * PIP;
+
+    const atr = atrSeries(h, l, c, 14);
+    const ema200 = p.useTrendFilter ? emaSeries(c, 200) : null;
+
+    let pos = null;
+    let tradesToday = 0, curDay = -1;
+    let range = null; // {hi, lo, day}
+    const i0 = Math.max(i0raw, p.useTrendFilter ? 205 : 30);
+
+    // ventana del rango asiático (horas NY), puede cruzar medianoche
+    const inAsianRange = (hour) => {
+      if (p.rangeStartNY <= p.rangeEndNY) return hour >= p.rangeStartNY && hour < p.rangeEndNY;
+      return hour >= p.rangeStartNY || hour < p.rangeEndNY;
+    };
+
+    for (let i = i0; i <= i1; i++) {
+      const np = nyParts(ts[i]);
+      if (np.dateKey !== curDay) { curDay = np.dateKey; tradesToday = 0; }
+
+      // ---- gestionar posición (dos fases, igual que ORO TOTAL) ----
+      if (pos) {
+        const dirM = pos.dir === 'buy' ? 1 : -1;
+        let closed = false;
+        if (pos.phase === 1) {
+          const hitSL = pos.dir === 'buy' ? l[i] <= pos.sl : h[i] >= pos.sl;
+          const hitTP1 = pos.dir === 'buy' ? h[i] >= pos.tp1 : l[i] <= pos.tp1;
+          if (hitSL) {
+            const pips = (pos.sl - pos.entry) * dirM / PIP;
+            const pnl = pips * D.pipValue * pos.lots;
+            bookPnl(acc, pnl);
+            pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.sl, sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: 'SL', balance: acc.balance });
+            pos = null; closed = true;
+          } else if (hitTP1) {
+            const part = pos.lots * p.partialPct / 100;
+            const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+            pos.realized = pips1 * D.pipValue * part;
+            pos.lots -= part;
+            pos.sl = pos.entry;
+            pos.phase = 2;
+            const hitTP2 = pos.dir === 'buy' ? h[i] >= pos.tp2 : l[i] <= pos.tp2;
+            if (hitTP2) {
+              const pips2 = (pos.tp2 - pos.entry) * dirM / PIP;
+              const pnl = pos.realized + pips2 * D.pipValue * pos.lots;
+              bookPnl(acc, pnl);
+              pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.tp2, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (p.partialPct / 100) + pips2 * (1 - p.partialPct / 100), pnl, reason: 'TP1+TP2', balance: acc.balance });
+              pos = null; closed = true;
+            }
+          }
+        } else if (pos.phase === 2) {
+          const hitBE = pos.dir === 'buy' ? l[i] <= pos.sl : h[i] >= pos.sl;
+          const hitTP2 = pos.dir === 'buy' ? h[i] >= pos.tp2 : l[i] <= pos.tp2;
+          if (hitBE) {
+            const pnl = pos.realized;
+            bookPnl(acc, pnl);
+            const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+            pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.entry, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (p.partialPct / 100), pnl, reason: 'TP1+BE', balance: acc.balance });
+            pos = null; closed = true;
+          } else if (hitTP2) {
+            const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+            const pips2 = (pos.tp2 - pos.entry) * dirM / PIP;
+            const pnl = pos.realized + pips2 * D.pipValue * pos.lots;
+            bookPnl(acc, pnl);
+            pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.tp2, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (p.partialPct / 100) + pips2 * (1 - p.partialPct / 100), pnl, reason: 'TP1+TP2', balance: acc.balance });
+            pos = null; closed = true;
+          }
+        }
+        if (!closed && pos && p.maxHoursInTrade > 0 && (ts[i] - pos.entryTs) / 3600 >= p.maxHoursInTrade) {
+          const pips = (c[i] - pos.entry) * (pos.dir === 'buy' ? 1 : -1) / PIP;
+          const pnl = (pos.realized || 0) + pips * D.pipValue * pos.lots;
+          bookPnl(acc, pnl);
+          pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: c[i], sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: 'TIME', balance: acc.balance });
+          pos = null;
+        }
+        if (pos) continue;
+      }
+
+      // ---- construir/actualizar rango asiático ----
+      if (inAsianRange(np.hour)) {
+        // el rango cruza medianoche: usamos el dateKey del día en que termina
+        if (!range || !range.building) range = { hi: -Infinity, lo: Infinity, building: true, day: null };
+        range.hi = Math.max(range.hi, h[i]);
+        range.lo = Math.min(range.lo, l[i]);
+        continue;
+      } else if (range && range.building) {
+        range.building = false;
+        range.day = np.dateKey; // el rango pertenece al día en que termina
+      }
+
+      // ---- buscar ruptura en la ventana de entrada ----
+      if (!range || range.building || range.day !== np.dateKey) continue;
+      if (np.dow === 0 || np.dow === 6) continue;
+      if (np.hour < p.rangeEndNY || np.hour >= p.entryEndNY) continue;
+      if (tradesToday >= p.maxTradesPerDay) continue;
+      if (p.newsFilter > 0 && isNewsWindow(ts[i], p.newsFilter)) continue;
+
+      const rangeSize = range.hi - range.lo;
+      const a = atr[i];
+      if (rangeSize < a * p.minRangeATR || rangeSize > a * p.maxRangeATR) continue;
+      const buffer = a * p.breakoutBufferATR;
+
+      let dir = null;
+      if (c[i] > range.hi + buffer && (p.direction === 'both' || p.direction === 'buy')) {
+        if (!p.useTrendFilter || c[i] > ema200[i]) dir = 'buy';
+      } else if (c[i] < range.lo - buffer && (p.direction === 'both' || p.direction === 'sell')) {
+        if (!p.useTrendFilter || c[i] < ema200[i]) dir = 'sell';
+      }
+      if (!dir) continue;
+
+      const entry = dir === 'buy' ? c[i] + spread : c[i];
+      // SL: extremo opuesto del rango (clásico) o tope por ATR, lo que sea menor
+      const rawSl = dir === 'buy' ? range.lo - buffer : range.hi + buffer;
+      let slDist = Math.abs(entry - rawSl);
+      const maxDist = a * p.slAtrCap;
+      if (p.slAtrCap > 0 && slDist > maxDist) slDist = maxDist;
+      slDist = Math.max(slDist, PIP * 5);
+      const sl = dir === 'buy' ? entry - slDist : entry + slDist;
+      const tp1 = dir === 'buy' ? entry + slDist * p.tp1R : entry - slDist * p.tp1R;
+      const tp2 = dir === 'buy' ? entry + slDist * p.tp2R : entry - slDist * p.tp2R;
+      const slPips = slDist / PIP;
+      if (slPips > p.maxSlPips) continue;
+      const lots = lotsForRisk(D, acc.balance, p.riskPct, slPips, p.fixedLots);
+      pos = { dir, entry, sl, tp1, tp2, lots, entryTs: ts[i], phase: 1, realized: 0 };
+      tradesToday++;
+    }
+    if (pos) {
+      const pips = (c[i1] - pos.entry) * (pos.dir === 'buy' ? 1 : -1) / CURRENT.pip;
+      const pnl = (pos.realized || 0) + pips * CURRENT.pipValue * pos.lots;
+      bookPnl(acc, pnl);
+      pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i1], entry: pos.entry, exit: c[i1], sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: 'END', balance: acc.balance });
+    }
+    return finalize(acc, p);
+  }
+
+  /* ============================================================
      ESTRATEGIA NY_WICK (mejorada: filtro tendencia + noticias)
      ============================================================ */
   function runNYWick(p) {
@@ -692,6 +839,7 @@ const Engine = (() => {
     if (!CURRENT) throw new Error('Datos no cargados');
     switch (strategy) {
       case 'ORO_TOTAL': return runOroTotal(params);
+      case 'LONDON_BREAKOUT': return runLondonBreakout(params);
       case 'NY_WICK': return runNYWick(params);
       case 'FVG_PULLBACK': return runFVG(params);
       case 'GRID': return runGrid(params);
