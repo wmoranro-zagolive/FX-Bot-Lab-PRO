@@ -40,8 +40,8 @@ app.get('/', (c) => {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FX Bot Lab PRO — Laboratorio de Bots de Trading</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+<script src="/static/vendor/tailwind.js"></script>
+<link href="/static/vendor/fontawesome.css" rel="stylesheet">
 <style>
   body { font-family: ui-sans-serif, system-ui, sans-serif; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -233,7 +233,7 @@ app.get('/', (c) => {
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
 <script src="/static/engine.js"></script>
 <script src="/static/optimizer.js"></script>
 <script src="/static/app.js"></script>
