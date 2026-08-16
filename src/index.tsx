@@ -236,6 +236,46 @@ app.get('/', (c) => {
         </div>
       </div>
     </section>
+
+    <section id="guia-automatizacion" class="mt-6">
+      <details class="bg-slate-900/70 border border-amber-500/30 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-4 py-3 font-bold text-sm text-amber-300 hover:bg-slate-800/50 transition"><i class="fas fa-robot mr-2"></i>📖 GUÍA COMPLETA: Cómo automatizar todo, paso a paso (bróker → MetaTrader → VPS → bot 24/5)</summary>
+        <div class="px-4 pb-4 pt-2 text-xs text-slate-300 leading-relaxed space-y-3">
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 1 — Abre la cuenta en el bróker (empieza SIEMPRE en demo)</h4>
+            <p>Busca un bróker <b>regulado</b> (ASIC, FCA o CySEC) con cuenta tipo <b>Raw/ECN</b> (spread bajo en oro), MetaTrader 5 y apalancamiento 1:200+. Opciones populares desde Colombia: <b>Exness</b> (Raw Spread — depósito/retiro local rápido), <b>IC Markets</b> (Raw — regulación ASIC de primera línea), <b>Pepperstone</b> (Razor — ASIC/FCA). Al registrarte crea primero una <b>CUENTA DEMO</b> con $10,000 virtuales — la misma cifra del backtest para comparar.</p>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 2 — Instala MetaTrader 5 y conéctalo</h4>
+            <p>Descarga MT5 desde la web del bróker (no desde otro sitio). Ábrelo → Archivo → "Conectarse a cuenta comercial" → introduce el número de cuenta, contraseña y servidor que el bróker te envió por correo. Verifica abajo a la derecha que diga "Conectado".</p>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 3 — Instala los bots descargados de esta web</h4>
+            <p>1) Aquí arriba selecciona 👑 MEGA (o 🔥 DEPREDADOR) y pulsa MT5 → se descargan <b>2 archivos</b> (OroTotal_EA.mq5 y LondonBreakout_EA.mq5).<br/>2) En MT5: <b>Archivo → Abrir carpeta de datos → MQL5 → Experts</b> → copia ahí los 2 archivos.<br/>3) En MT5 abre el <b>MetaEditor</b> (F4), localiza cada archivo en el panel izquierdo, ábrelo y pulsa <b>Compilar</b> (deben salir 0 errores).<br/>4) Vuelve a MT5, abre un gráfico de <b>XAUUSD</b> y ponlo en temporalidad <b>H1</b>.<br/>5) En el Navegador (Ctrl+N) → Asesores Expertos → arrastra <b>OroTotal_EA</b> al gráfico → acepta ("Permitir trading algorítmico") → repite arrastrando <b>LondonBreakout_EA</b> al MISMO gráfico.<br/>6) Activa el botón <b>"Algo Trading"</b> (arriba, debe quedar verde). Verás dos caritas 😊 en la esquina del gráfico = ambos bots vivos.</p>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 4 — VPS para que funcione 24/5 sin tu computador</h4>
+            <p>Los bots solo operan mientras MT5 está abierto. Para que trabajen solos: contrata un <b>VPS</b> (computador en la nube encendido siempre). La opción más fácil: dentro del propio MT5 → clic derecho en tu cuenta → <b>"Registrarse en un Virtual Hosting"</b> (~$12-15/mes, sincroniza tus gráficos y bots con 2 clics). Alternativa: muchos brókers regalan VPS si mantienes cierto depósito. Una vez migrado al VPS, puedes apagar tu computador — los bots siguen operando.</p>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 5 — Protocolo de validación (NO te lo saltes)</h4>
+            <p><b>Mes 1-2 en demo:</b> deja correr los bots sin tocar nada. Compara sus trades con el backtest de esta web (botón "Exportar CSV"). Si se parecen razonablemente → <b>Mes 3:</b> pasa a cuenta real con poco capital ($200-500). Si tras 2-3 meses en real la curva sigue sana → sube gradualmente. <b>Nunca</b> pongas de golpe todo tu capital.</p>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-lg p-3">
+            <h4 class="font-bold text-amber-300 mb-1">PASO 6 — Supervisión (5 minutos a la semana)</h4>
+            <p>Instala la app <b>MT5 en tu celular</b> (misma cuenta) para ver las operaciones en vivo. Cada domingo el sistema re-valida las estrategias con datos frescos automáticamente (GitHub Actions) — si alguna se degrada, aparece ⚠️ en GitHub → Actions: esa es tu señal para pausar y revisar. Regla de oro: si el drawdown real supera el máximo del backtest (MEGA 10.8% / DEPREDADOR 28.9%) de forma sostenida, pausa el bot.</p>
+          </div>
+
+          <p class="text-slate-400 italic">⚠️ Esta guía es educativa, no asesoramiento financiero. El trading conlleva alto riesgo de pérdida. Opera solo con dinero que puedas permitirte perder.</p>
+        </div>
+      </details>
+    </section>
   </div>
 </main>
 
