@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-16T18:57:02.442Z",
+  "generatedAt": "2026-08-16T21:50:25.270Z",
   "dataLastCandle": "2026-08-14 20:00 UTC",
   "results": [
     {
@@ -50,6 +50,31 @@
       "thresholds": {
         "profitFactor": 1.15,
         "maxDrawdownPct": 45
+      }
+    },
+    {
+      "strategy": "TURBO",
+      "label": "🚀 TURBO ×2",
+      "healthy": true,
+      "netProfit": 2967106,
+      "netPct": 29671.1,
+      "winRate": 54.7,
+      "profitFactor": 1.4,
+      "maxDrawdownPct": 53.7,
+      "totalTrades": 1980,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 40667,
+        "2021": 4076,
+        "2022": 28441,
+        "2023": 26819,
+        "2024": 100287,
+        "2025": 1453355,
+        "2026": 1313460
+      },
+      "thresholds": {
+        "profitFactor": 1.1,
+        "maxDrawdownPct": 65
       }
     },
     {

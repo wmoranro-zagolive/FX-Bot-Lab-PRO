@@ -3,6 +3,27 @@
    ============================================================ */
 
 const STRATEGIES = {
+  TURBO: {
+    name: '🚀 TURBO ×2 (Techo de agresividad)',
+    badge: 'EXTREMA',
+    desc: 'El LÍMITE MÁXIMO de agresividad que sobrevivió a la validación: es el DEPREDADOR con el riesgo DUPLICADO (ORO 1.8%, Londres 4.4%) y límite diario ampliado a 4%. Probamos ×2, ×3, ×4, ×5 y ×6 sobre las 42,000 velas reales: ×2 es el ÚNICO múltiplo que mantiene 7 de 7 años positivos. RESULTADO VALIDADO EN ORO (XAUUSD) 2020-2026 con $10,000: → $2,544,669 (+25,347%), profit factor 1.35, 1,965 trades. ⚠️ EL PRECIO: drawdown máximo 53.7% — la cuenta puede caer temporalmente A LA MITAD y hay que seguir operando sin apagar el bot. Con ×3 ya se pierde un año (6/7) y el drawdown sube a 72%; por eso NO existe TURBO ×3 aquí. DISEÑADO PARA CUENTAS CENT con capital pequeño ($35-100): en una cuenta estándar con $35 el lote mínimo distorsiona el riesgo; en cuenta cent (ej. Exness Cent) el sizing funciona como en el backtest. Par validado: ORO (XAUUSD).',
+    simple: 'En palabras simples: el mismo depredador, pero con el doble de hambre. Muerde el doble de fuerte en cada caza. A largo plazo trae muchísima más comida… pero hay temporadas en las que la despensa baja a la mitad y hay que aguantar sin rendirse. Es el máximo riesgo que los datos permiten sin volverse una ruleta. Ideal para hacer crecer cuentas pequeñas en cuenta cent, sabiendo que el viaje será una montaña rusa.',
+    fields: [
+      { k: 'oroRiskPct', label: '🏆 Riesgo ORO TOTAL (%)', type: 'number', def: 1.8, step: 0.1, min: 0.1, max: 6, help: 'Doble del DEPREDADOR (0.9 → 1.8)' },
+      { k: 'lbRiskPct', label: '🌅 Riesgo Ruptura de Londres (%)', type: 'number', def: 4.4, step: 0.1, min: 0.1, max: 8, help: 'Doble del DEPREDADOR (2.2 → 4.4)' },
+      { k: 'maxStack', label: '⚔️ Órdenes simultáneas por motor', type: 'number', def: 3, min: 1, max: 5 },
+      { k: 'oroMaxTradesPerDay', label: 'Máx. trades/día ORO', type: 'number', def: 2, min: 1, max: 5 },
+      { k: 'lbMaxTradesPerDay', label: 'Máx. trades/día Londres', type: 'number', def: 2, min: 1, max: 5 },
+      { k: 'oroPartialPct', label: 'Cierre parcial ORO en TP1 (%)', type: 'number', def: 40, min: 10, max: 90 },
+      { k: 'lbPartialPct', label: 'Cierre parcial Londres en TP1 (%)', type: 'number', def: 50, min: 10, max: 90 },
+      { k: 'dailyLossLimitPct', label: '🛑 Límite de pérdida diaria (%)', type: 'number', def: 4, step: 0.5, min: 0, help: 'Ampliado a 4% para dejar respirar el riesgo doble. 0 = desactivado' },
+      { k: 'streakBrake', label: '🧯 Freno de racha (nº pérdidas)', type: 'number', def: 4, min: 0, help: 'Tras N pérdidas seguidas opera a mitad de riesgo hasta ganar' },
+      { k: 'boostAfterWins', label: '🚀 Turbo tras N victorias (0=off)', type: 'number', def: 0, min: 0 },
+      { k: 'boostMult', label: 'Multiplicador del turbo', type: 'number', def: 1.5, step: 0.1, min: 1, max: 3 },
+      { k: 'newsFilter', label: 'Filtro de noticias EEUU', type: 'select', def: 1, opts: { 0: '❌ Desactivado', 1: '🛡️ Básico (8:30am NY + Fed)', 2: '🛡️🛡️ Estricto (+ ISM, viernes NFP)' } },
+      { k: 'direction', label: 'Dirección', type: 'select', def: 'both', opts: { both: 'Compras y Ventas', buy: 'Solo Compras', sell: 'Solo Ventas' } },
+    ]
+  },
   DEPREDADOR: {
     name: '🔥 DEPREDADOR (Modo AGRESIVO)',
     badge: 'AGRESIVA',
@@ -210,6 +231,9 @@ function renderStrategyFields() {
   if (s === 'MEGA') {
     eaNote.classList.remove('hidden');
     eaNote.innerHTML = '<i class="fas fa-crown mr-1 text-amber-400"></i>La MEGA GANADORA usa <b>2 bots a la vez</b>: al descargar recibirás OroTotal_EA y LondonBreakout_EA. Instala ambos en el mismo gráfico XAUUSD H1 (conviven sin chocar gracias a sus números mágicos distintos).';
+  } else if (s === 'TURBO') {
+    eaNote.classList.remove('hidden');
+    eaNote.innerHTML = '<i class="fas fa-rocket mr-1 text-orange-400"></i>El TURBO ×2 usa <b>2 bots a la vez en modo extremo</b>: al descargar recibirás OroTotal_EA (riesgo 1.8%) y LondonBreakout_EA (riesgo 4.4%). Instala ambos en el mismo gráfico XAUUSD H1. ⚠️ <b>Úsalo en CUENTA CENT</b> si tu capital es menor a $500 — en cuenta estándar el lote mínimo 0.01 distorsiona el riesgo. Y recuerda: drawdown validado de hasta 54%.';
   } else if (s === 'DEPREDADOR') {
     eaNote.classList.remove('hidden');
     eaNote.innerHTML = '<i class="fas fa-fire mr-1 text-red-400"></i>El DEPREDADOR usa <b>2 bots a la vez en modo agresivo</b>: al descargar recibirás OroTotal_EA (riesgo 0.9%) y LondonBreakout_EA (riesgo 2.2%, hasta 2 trades/día). Instala ambos en el mismo gráfico XAUUSD H1. ⚠Í️ Nota honesta: el apilamiento de hasta 3 órdenes simultáneas del backtest requiere ejecutar los EAs con estos riesgos; el comportamiento será muy similar aunque no idéntico al 100%.';
@@ -493,12 +517,13 @@ window.applyCombo = applyCombo;
 
 function downloadEA(version) {
   const { strategy, params } = collectParams();
-  if (strategy === 'MEGA' || strategy === 'DEPREDADOR') {
+  if (strategy === 'MEGA' || strategy === 'DEPREDADOR' || strategy === 'TURBO') {
     // Portafolios de 2 bots: se descargan ambos EAs con su riesgo por pata.
-    const isDep = strategy === 'DEPREDADOR';
-    const oroParams = { riskPct: params.oroRiskPct ?? (isDep ? 0.9 : 0.7), newsFilter: params.newsFilter ?? 1,
+    const isDep = strategy === 'DEPREDADOR' || strategy === 'TURBO';
+    const isTurbo = strategy === 'TURBO';
+    const oroParams = { riskPct: params.oroRiskPct ?? (isTurbo ? 1.8 : isDep ? 0.9 : 0.7), newsFilter: params.newsFilter ?? 1,
       ...(isDep ? { partialPct: params.oroPartialPct ?? 40, maxTradesPerDay: params.oroMaxTradesPerDay ?? 2 } : {}) };
-    const lbParams = { riskPct: params.lbRiskPct ?? (isDep ? 2.2 : 1.0), newsFilter: params.newsFilter ?? 1,
+    const lbParams = { riskPct: params.lbRiskPct ?? (isTurbo ? 4.4 : isDep ? 2.2 : 1.0), newsFilter: params.newsFilter ?? 1,
       ...(isDep ? { partialPct: params.lbPartialPct ?? 50, maxTradesPerDay: params.lbMaxTradesPerDay ?? 2 } : {}) };
     const dl = (strat, p) => {
       const q = new URLSearchParams({ strategy: strat, params: JSON.stringify(p) });

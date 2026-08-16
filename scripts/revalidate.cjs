@@ -36,6 +36,13 @@ const WATCH = [
     min: { profitFactor: 1.15, maxDrawdownPct: 45 }
   },
   {
+    strategy: 'TURBO', label: '🚀 TURBO ×2',
+    params: { oroRiskPct: 1.8, lbRiskPct: 4.4, maxStack: 3, boostAfterWins: 0, boostMult: 1,
+              dailyLossLimitPct: 4, streakBrake: 4, oroMaxTradesPerDay: 2, lbMaxTradesPerDay: 2,
+              oroTp2R: 3, lbTp2R: 3, lbEntryEndNY: 9, lbMinRangeATR: 2, oroPartialPct: 40, lbPartialPct: 50 },
+    min: { profitFactor: 1.10, maxDrawdownPct: 65 }
+  },
+  {
     strategy: 'LONDON_BREAKOUT', label: '🌅 Ruptura de Londres',
     params: { rangeStartNY: 20, rangeEndNY: 2, entryEndNY: 9, minRangeATR: 2, maxRangeATR: 10,
               breakoutBufferATR: 0.25, slAtrCap: 0, tp1R: 1, tp2R: 3, partialPct: 50,

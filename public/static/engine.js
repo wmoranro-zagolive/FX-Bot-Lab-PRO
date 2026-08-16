@@ -1306,6 +1306,7 @@ const Engine = (() => {
     switch (strategy) {
       case 'MEGA': return runMega(params);
       case 'DEPREDADOR': return runDepredador(params);
+      case 'TURBO': return runDepredador(params); // TURBO = DEPREDADOR con riesgos ×2 (defaults vienen de la UI)
       case 'ORO_TOTAL': return runOroTotal(params);
       case 'LONDON_BREAKOUT': return runLondonBreakout(params);
       case 'NY_WICK': return runNYWick(params);
