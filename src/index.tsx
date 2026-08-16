@@ -108,6 +108,7 @@ app.get('/', (c) => {
 
         <h2 class="font-bold text-base mb-3 mt-5"><i class="fas fa-chess text-amber-400 mr-2"></i>Estrategia</h2>
         <select id="strategy-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
+          <option value="MEGA">👑 MEGA GANADORA — Portafolio definitivo</option>
           <option value="ORO_TOTAL">🏆 ORO TOTAL — Estrategia #1</option>
           <option value="LONDON_BREAKOUT">🌅 Ruptura de Londres — Estrategia #2</option>
           <option value="NY_WICK">⭐ NY Wick 4H (tuya, mejorada)</option>
@@ -121,6 +122,12 @@ app.get('/', (c) => {
 
       <details class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" open>
         <summary class="font-bold text-sm p-4 cursor-pointer select-none hover:bg-slate-800/50"><i class="fas fa-sliders text-amber-400 mr-2"></i>Ajustes de la estrategia</summary>
+        <div class="px-5 pt-1 pb-2 flex flex-wrap gap-2">
+          <button id="reset-defaults" class="text-xs bg-slate-800 hover:bg-slate-700 border border-amber-600/50 text-amber-300 rounded-lg px-3 py-1.5"><i class="fas fa-rotate-left mr-1"></i>Restaurar valores validados</button>
+          <button id="save-config" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-lg px-3 py-1.5"><i class="fas fa-floppy-disk mr-1"></i>Guardar mi config</button>
+          <button id="load-config" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-lg px-3 py-1.5"><i class="fas fa-folder-open mr-1"></i>Cargar mi config</button>
+        </div>
+        <p id="config-msg" class="px-5 text-[11px] text-emerald-400 hidden"></p>
         <div id="strategy-fields" class="px-5 pb-4"></div>
       </details>
 

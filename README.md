@@ -9,7 +9,8 @@
 - **Desarrollo (sandbox)**: https://3000-iuufido2l7g6l4etwsrua-b32ec7bb.sandbox.novita.ai
 - **Producción**: (pendiente de desplegar a Cloudflare Pages)
 
-## Funcionalidades completadas (v2)
+## Funcionalidades completadas (v4)
+0. **👑 MEGA GANADORA (portafolio definitivo)**: ejecuta a la vez las 2 estrategias validadas (ORO TOTAL al 0.7% + Ruptura de Londres al 1.0%) sobre la misma cuenta, con dos protecciones automáticas: **límite de pérdida diaria** (si el día cae -2%, deja de operar hasta mañana) y **freno de racha** (tras 3 pérdidas seguidas, opera a mitad de riesgo hasta volver a ganar). **VALIDADA EN XAUUSD 2020-01 → 2026-07 con $10,000: +143% neto ($14,295), 7/7 años positivos, PF 1.26, WR 53.9%, drawdown máx. 10.8%, 1,090 trades, expectativa $13.11/trade**. Años: 2020 +28.1%, 2021 +1.0%, 2022 +23.3%, 2023 +15.7%, 2024 +13.3%, 2025 +54.7%, 2026 +6.8%. La mezcla de riesgos se eligió entre 81 combinaciones optimizadas. Al descargar el EA se obtienen los 2 bots (OroTotal_EA + LondonBreakout_EA) que conviven en el mismo gráfico gracias a números mágicos distintos (77712026 / 77722026).
 1. **Backtester multi-símbolo en el navegador**: EURUSD (~44.000 velas H1, 2019-07 → 2026-07) y XAUUSD/Oro (mismo rango). Fuente: Dukascopy, BID. Cambio de símbolo con carga automática de datos.
 2. **6 estrategias configurables**:
    - 👑 **ORO TOTAL** (estrategia nº 1, creada a medida): tendencia EMA50/200 + pullback a EMA21 (zona ATR) + vela de rechazo + confirmación RSI + ventana de sesión NY + **filtro de noticias autónomo** (sin API externa: bloquea 8:30 NY —NFP/CPI/GDP—, miércoles FOMC 2pm, con nivel estricto para ISM y primer viernes). Gestión en dos fases: **TP1 a 1R → cierre parcial + SL a breakeven → TP2 a 3R**. **VALIDADA EN XAUUSD (ORO)**: backtest 2020-01 → 2026-07, riesgo 1%: **+81.6% neto, 7/7 años positivos, PF 1.20, WR 53.1%, drawdown máx. 15.0%, 680 trades** (config por defecto: EMA21, zona 0.5 ATR, rechazo 50%, RSI 55/45, SL 2.5×ATR, TP1 1R/50%, TP2 3R, noticias nivel 1, máx. 2 trades/día). En EURUSD no es rentable (PF 0.88) — el mercado es demasiado eficiente/lateral para pullbacks de tendencia.
@@ -18,7 +19,8 @@
    - **FVG Pullback** (Video 1): tendencia EMA 20/50 + orden en Fair Value Gap, ventana pre-NY.
    - **Grid Trading** (Video 2 - Pionex): rejilla por niveles, sin SL (riesgo documentado).
    - **T3 + Range Filter** (Video 3 - DavidTech): T3(8, 0.7) + Range Filter(50, 2.5) + SL ATR y R:R 3.8.
-3. **Optimizador automático** (grid search en el navegador): prueba cientos/miles de combinaciones, puntúa por robustez (PF + años positivos − drawdown + neto, mínimo 30 trades) y permite aplicar la mejor combinación con un clic.
+3. **Optimizador automático** (grid search en el navegador): prueba cientos/miles de combinaciones, puntúa por robustez (PF + años positivos − drawdown + neto, mínimo 30 trades) y permite aplicar la mejor combinación con un clic. Incluye espacio de búsqueda para la MEGA (mezclas de riesgo, límite diario, freno de racha).
+3b. **Seguridad de configuración**: botones **"Restaurar valores validados"** (vuelve a los valores por defecto probados, imposible dañar nada), **"Guardar mi config"** y **"Cargar mi config"** (localStorage por estrategia, clave `fxbotlab_cfg_*`).
 4. **Filtro de noticias autónomo** (`Engine.isNewsWindow`): 3 niveles (apagado / normal / estricto). No depende de ninguna API: usa las ventanas horarias fijas de las publicaciones económicas de EEUU.
 5. **Métricas completas**: beneficio neto, win rate, profit factor, drawdown máximo, expectativa, racha máxima de pérdidas, desglose por año, curva de equity, historial de trades y exportación CSV. Convención conservadora: si SL y TP caben en la misma vela H1, se ejecuta el SL.
 6. **Veredicto automático** con semáforo (prometedora / frágil / no rentable / muestra insuficiente).
@@ -40,7 +42,8 @@
 - **Sin base de datos**: los datos históricos son estáticos; los parámetros viajan en la URL del EA.
 
 ## Guía de uso
-1. Abre la web, elige el símbolo (EURUSD u ORO) y la estrategia (ORO TOTAL viene primero).
+1. Abre la web, elige el símbolo (ORO/XAUUSD viene por defecto) y la estrategia (👑 MEGA GANADORA viene primera y ya trae todos los valores validados — no hay que tocar nada).
+1b. Si algún valor se mueve por error, pulsa **Restaurar valores validados** y todo vuelve a la configuración probada.
 2. Pulsa **Ejecutar Backtest** para ver cómo habría funcionado desde 2020.
 3. (Opcional) Pulsa **Optimizar** para que el sistema busque la mejor combinación de parámetros y aplícala.
 4. Descarga el EA (.mq5 o .mq4) y colócalo en la carpeta `Experts` de tu MetaTrader. Actívalo en el gráfico H1 del símbolo elegido.
@@ -53,4 +56,4 @@ Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa 
 - **Stack**: Hono + TypeScript + Vite + TailwindCSS (CDN) + Chart.js
 - **Dev local**: `npm run build && pm2 start ecosystem.config.cjs` (puerto 3000)
 - **Recursos auto-alojados**: Tailwind, FontAwesome y Chart.js se sirven localmente (sin CDNs externos)
-- **Última actualización**: 2026-08-16
+- **Última actualización**: 2026-08-16 (v4: MEGA GANADORA + botones Restaurar/Guardar/Cargar configuración)

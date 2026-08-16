@@ -343,6 +343,235 @@ const Engine = (() => {
   }
 
   /* ============================================================
+     ESTRATEGIA MEGA GANADORA (Portafolio ORO TOTAL + LONDRES)
+     Ejecuta las DOS estrategias validadas simultáneamente sobre
+     la misma cuenta (cada una con su propio riesgo), añadiendo
+     capas de protección de nivel institucional:
+       - Límite de pérdida diaria (circuit breaker): si el día va
+         muy mal, deja de operar hasta mañana.
+       - Freno de racha: tras N pérdidas seguidas reduce el riesgo
+         a la mitad hasta volver a ganar.
+     La diversificación entre dos ventajas de baja correlación
+     (pullback de tendencia + ruptura de apertura) suaviza la
+     curva y reduce el drawdown del conjunto.
+     ============================================================ */
+  function runMega(p) {
+    const D = CURRENT;
+    const { ts, o, h, l, c } = D;
+    const PIP = D.pip;
+    const [i0raw, i1] = rangeIndexes(D, p.from, p.to);
+    const acc = makeAccount(p.initialBalance);
+    const spread = p.spreadPips * PIP;
+
+    // --- sub-parámetros validados (sobreescribibles) ---
+    const O = {
+      emaTrendFast: p.oroEmaTrendFast ?? 50, emaTrendSlow: p.oroEmaTrendSlow ?? 200,
+      emaPullback: p.oroEmaPullback ?? 21, zone: p.oroPullbackZoneATR ?? 0.5,
+      rejection: p.oroRejectionPct ?? 50, rsiBuy: p.oroRsiBuyMin ?? 55, rsiSell: p.oroRsiSellMax ?? 45,
+      atrMult: p.oroAtrMultSL ?? 2.5, tp1R: p.oroTp1R ?? 1, tp2R: p.oroTp2R ?? 3,
+      partial: p.oroPartialPct ?? 50, sessStart: p.oroSessionStartNY ?? 2, sessEnd: p.oroSessionEndNY ?? 11,
+      maxTrades: p.oroMaxTradesPerDay ?? 2, maxHours: p.oroMaxHours ?? 72, maxSlPips: 100000
+    };
+    const B = {
+      rangeStart: p.lbRangeStartNY ?? 20, rangeEnd: p.lbRangeEndNY ?? 2, entryEnd: p.lbEntryEndNY ?? 9,
+      minRange: p.lbMinRangeATR ?? 2, maxRange: p.lbMaxRangeATR ?? 10, buffer: p.lbBreakoutBufferATR ?? 0.25,
+      slCap: p.lbSlAtrCap ?? 0, tp1R: p.lbTp1R ?? 1, tp2R: p.lbTp2R ?? 3,
+      partial: p.lbPartialPct ?? 50, maxTrades: p.lbMaxTradesPerDay ?? 1, maxHours: p.lbMaxHours ?? 48, maxSlPips: 100000
+    };
+    const oroOn = p.oroEnabled === undefined ? true : !!+p.oroEnabled;
+    const lbOn = p.lbEnabled === undefined ? true : !!+p.lbEnabled;
+    const riskOro = p.oroRiskPct ?? 0.7;
+    const riskLb = p.lbRiskPct ?? 0.7;
+    const dailyLimit = p.dailyLossLimitPct ?? 3;   // % de pérdida diaria que frena el día (0 = off)
+    const streakBrake = p.streakBrake ?? 3;        // pérdidas seguidas que activan riesgo mitad (0 = off)
+    const newsLvl = p.newsFilter ?? 1;
+
+    // --- indicadores ---
+    const emaF = emaSeries(c, O.emaTrendFast);
+    const emaS = emaSeries(c, O.emaTrendSlow);
+    const emaP = emaSeries(c, O.emaPullback);
+    const atr = atrSeries(h, l, c, 14);
+    const rsi = rsiSeries(c, 14);
+
+    let posA = null, posB = null;   // A = OroTotal, B = LondonBreakout
+    let tradesA = 0, tradesB = 0, curDay = -1;
+    let dayStartBalance = acc.balance;
+    let dayHalted = false;
+    let lossStreak = 0;
+    let range = null;
+    const i0 = Math.max(i0raw, O.emaTrendSlow + 5);
+
+    const inAsianRange = (hour) => {
+      if (B.rangeStart <= B.rangeEnd) return hour >= B.rangeStart && hour < B.rangeEnd;
+      return hour >= B.rangeStart || hour < B.rangeEnd;
+    };
+
+    // gestor de posición en dos fases; devuelve pos actualizada o null si cerró
+    function manage(pos, i, tag, maxHours) {
+      const dirM = pos.dir === 'buy' ? 1 : -1;
+      if (pos.phase === 1) {
+        const hitSL = pos.dir === 'buy' ? l[i] <= pos.sl : h[i] >= pos.sl;
+        const hitTP1 = pos.dir === 'buy' ? h[i] >= pos.tp1 : l[i] <= pos.tp1;
+        if (hitSL) {
+          const pips = (pos.sl - pos.entry) * dirM / PIP;
+          const pnl = pips * D.pipValue * pos.lots;
+          bookPnl(acc, pnl);
+          pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.sl, sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: tag + ':SL', balance: acc.balance });
+          lossStreak++;
+          return null;
+        }
+        if (hitTP1) {
+          const part = pos.lots * pos.partial / 100;
+          const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+          pos.realized = pips1 * D.pipValue * part;
+          pos.lots -= part;
+          pos.sl = pos.entry;
+          pos.phase = 2;
+          const hitTP2 = pos.dir === 'buy' ? h[i] >= pos.tp2 : l[i] <= pos.tp2;
+          if (hitTP2) {
+            const pips2 = (pos.tp2 - pos.entry) * dirM / PIP;
+            const pnl = pos.realized + pips2 * D.pipValue * pos.lots;
+            bookPnl(acc, pnl);
+            pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.tp2, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (pos.partial / 100) + pips2 * (1 - pos.partial / 100), pnl, reason: tag + ':TP1+TP2', balance: acc.balance });
+            lossStreak = 0;
+            return null;
+          }
+        }
+      } else {
+        const hitBE = pos.dir === 'buy' ? l[i] <= pos.sl : h[i] >= pos.sl;
+        const hitTP2 = pos.dir === 'buy' ? h[i] >= pos.tp2 : l[i] <= pos.tp2;
+        if (hitBE) {
+          bookPnl(acc, pos.realized);
+          const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+          pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.entry, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (pos.partial / 100), pnl: pos.realized, reason: tag + ':TP1+BE', balance: acc.balance });
+          lossStreak = 0;
+          return null;
+        }
+        if (hitTP2) {
+          const pips1 = (pos.tp1 - pos.entry) * dirM / PIP;
+          const pips2 = (pos.tp2 - pos.entry) * dirM / PIP;
+          const pnl = pos.realized + pips2 * D.pipValue * pos.lots;
+          bookPnl(acc, pnl);
+          pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: pos.tp2, sl: pos.entry, tp: pos.tp2, lots: pos.lots, pips: pips1 * (pos.partial / 100) + pips2 * (1 - pos.partial / 100), pnl, reason: tag + ':TP1+TP2', balance: acc.balance });
+          lossStreak = 0;
+          return null;
+        }
+      }
+      if (maxHours > 0 && (ts[i] - pos.entryTs) / 3600 >= maxHours) {
+        const pips = (c[i] - pos.entry) * (pos.dir === 'buy' ? 1 : -1) / PIP;
+        const pnl = (pos.realized || 0) + pips * D.pipValue * pos.lots;
+        bookPnl(acc, pnl);
+        pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i], entry: pos.entry, exit: c[i], sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: tag + ':TIME', balance: acc.balance });
+        if (pnl < 0) lossStreak++; else lossStreak = 0;
+        return null;
+      }
+      return pos;
+    }
+
+    const effRisk = (r) => (streakBrake > 0 && lossStreak >= streakBrake) ? r / 2 : r;
+
+    for (let i = i0; i <= i1; i++) {
+      const np = nyParts(ts[i]);
+      if (np.dateKey !== curDay) {
+        curDay = np.dateKey;
+        tradesA = 0; tradesB = 0;
+        dayStartBalance = acc.balance;
+        dayHalted = false;
+      }
+
+      if (posA) posA = manage(posA, i, 'ORO', O.maxHours);
+      if (posB) posB = manage(posB, i, 'LDN', B.maxHours);
+
+      // circuit breaker diario
+      if (dailyLimit > 0 && !dayHalted && acc.balance <= dayStartBalance * (1 - dailyLimit / 100)) dayHalted = true;
+
+      // rango asiático para Londres
+      if (inAsianRange(np.hour)) {
+        if (!range || !range.building) range = { hi: -Infinity, lo: Infinity, building: true, day: null };
+        range.hi = Math.max(range.hi, h[i]);
+        range.lo = Math.min(range.lo, l[i]);
+      } else if (range && range.building) {
+        range.building = false;
+        range.day = np.dateKey;
+      }
+
+      if (np.dow === 0 || np.dow === 6) continue;
+      if (dayHalted) continue;
+      const newsBlocked = newsLvl > 0 && isNewsWindow(ts[i], newsLvl);
+
+      // ---- entrada ORO TOTAL ----
+      if (oroOn && !posA && !newsBlocked && tradesA < O.maxTrades && np.hour >= O.sessStart && np.hour < O.sessEnd) {
+        const upTrend = emaF[i] > emaS[i] && c[i] > emaF[i];
+        const dnTrend = emaF[i] < emaS[i] && c[i] < emaF[i];
+        const zone = atr[i] * O.zone;
+        let dir = null;
+        if (upTrend && (p.direction === 'both' || p.direction === 'buy')) {
+          const touched = l[i] <= emaP[i] + zone && l[i] >= emaP[i] - zone * 2;
+          const rejection = c[i] > o[i] && (c[i] - l[i]) / Math.max(h[i] - l[i], PIP) >= O.rejection / 100;
+          if (touched && rejection && rsi[i] >= O.rsiBuy && c[i] > emaP[i]) dir = 'buy';
+        }
+        if (!dir && dnTrend && (p.direction === 'both' || p.direction === 'sell')) {
+          const touched = h[i] >= emaP[i] - zone && h[i] <= emaP[i] + zone * 2;
+          const rejection = c[i] < o[i] && (h[i] - c[i]) / Math.max(h[i] - l[i], PIP) >= O.rejection / 100;
+          if (touched && rejection && rsi[i] <= O.rsiSell && c[i] < emaP[i]) dir = 'sell';
+        }
+        if (dir) {
+          const slDist = Math.max(atr[i] * O.atrMult, PIP * 5);
+          const entry = dir === 'buy' ? c[i] + spread : c[i];
+          const slPips = slDist / PIP;
+          const lots = lotsForRisk(D, acc.balance, effRisk(riskOro), slPips, p.fixedLots);
+          posA = {
+            dir, entry,
+            sl: dir === 'buy' ? entry - slDist : entry + slDist,
+            tp1: dir === 'buy' ? entry + slDist * O.tp1R : entry - slDist * O.tp1R,
+            tp2: dir === 'buy' ? entry + slDist * O.tp2R : entry - slDist * O.tp2R,
+            lots, entryTs: ts[i], phase: 1, realized: 0, partial: O.partial
+          };
+          tradesA++;
+        }
+      }
+
+      // ---- entrada RUPTURA DE LONDRES ----
+      if (lbOn && !posB && !newsBlocked && tradesB < B.maxTrades && range && !range.building && range.day === np.dateKey
+          && np.hour >= B.rangeEnd && np.hour < B.entryEnd) {
+        const rangeSize = range.hi - range.lo;
+        const a = atr[i];
+        if (rangeSize >= a * B.minRange && rangeSize <= a * B.maxRange) {
+          const buffer = a * B.buffer;
+          let dir = null;
+          if (c[i] > range.hi + buffer && (p.direction === 'both' || p.direction === 'buy')) dir = 'buy';
+          else if (c[i] < range.lo - buffer && (p.direction === 'both' || p.direction === 'sell')) dir = 'sell';
+          if (dir) {
+            const entry = dir === 'buy' ? c[i] + spread : c[i];
+            const rawSl = dir === 'buy' ? range.lo - buffer : range.hi + buffer;
+            let slDist = Math.abs(entry - rawSl);
+            if (B.slCap > 0 && slDist > a * B.slCap) slDist = a * B.slCap;
+            slDist = Math.max(slDist, PIP * 5);
+            const slPips = slDist / PIP;
+            const lots = lotsForRisk(D, acc.balance, effRisk(riskLb), slPips, p.fixedLots);
+            posB = {
+              dir, entry,
+              sl: dir === 'buy' ? entry - slDist : entry + slDist,
+              tp1: dir === 'buy' ? entry + slDist * B.tp1R : entry - slDist * B.tp1R,
+              tp2: dir === 'buy' ? entry + slDist * B.tp2R : entry - slDist * B.tp2R,
+              lots, entryTs: ts[i], phase: 1, realized: 0, partial: B.partial
+            };
+            tradesB++;
+          }
+        }
+      }
+    }
+    for (const [pos, tag] of [[posA, 'ORO'], [posB, 'LDN']]) {
+      if (!pos) continue;
+      const pips = (c[i1] - pos.entry) * (pos.dir === 'buy' ? 1 : -1) / PIP;
+      const pnl = (pos.realized || 0) + pips * D.pipValue * pos.lots;
+      bookPnl(acc, pnl);
+      pushTrade(acc, { dir: pos.dir, entryTs: pos.entryTs, exitTs: ts[i1], entry: pos.entry, exit: c[i1], sl: pos.sl, tp: pos.tp2, lots: pos.lots, pips, pnl, reason: tag + ':END', balance: acc.balance });
+    }
+    return finalize(acc, p);
+  }
+
+  /* ============================================================
      ESTRATEGIA LONDON_BREAKOUT (Ruptura de Londres)
      El precio consolida en la sesión asiática y rompe al abrir
      Londres. Se opera la ruptura del rango asiático con filtros
@@ -838,6 +1067,7 @@ const Engine = (() => {
     if (params.symbol) selectSymbol(params.symbol);
     if (!CURRENT) throw new Error('Datos no cargados');
     switch (strategy) {
+      case 'MEGA': return runMega(params);
       case 'ORO_TOTAL': return runOroTotal(params);
       case 'LONDON_BREAKOUT': return runLondonBreakout(params);
       case 'NY_WICK': return runNYWick(params);

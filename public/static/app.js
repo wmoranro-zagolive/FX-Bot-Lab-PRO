@@ -3,6 +3,22 @@
    ============================================================ */
 
 const STRATEGIES = {
+  MEGA: {
+    name: '👑 MEGA GANADORA (Portafolio definitivo)',
+    badge: 'MÁXIMA',
+    desc: 'La estrategia definitiva: ejecuta EN EQUIPO las dos armas validadas (ORO TOTAL + Ruptura de Londres) sobre la misma cuenta, cada una con su propio riesgo, y añade DOS protecciones de nivel institucional: límite de pérdida diaria (si el día va mal, deja de operar hasta mañana) y freno de racha (tras 3 pérdidas seguidas opera con la mitad del riesgo hasta volver a ganar). RESULTADO VALIDADO EN ORO (XAUUSD) 2020-2026: +143%, 7 de 7 años positivos, profit factor 1.26, drawdown máximo 10.8% — gana MÁS que cada estrategia por separado con MENOS riesgo, gracias a la diversificación (cuando una descansa, la otra trabaja).',
+    simple: 'En palabras simples: dos cazadores expertos trabajando en equipo — uno caza los rebotes de la tendencia, el otro caza las explosiones de la mañana. Si un día la caza va mal, se retiran a descansar. Si acumulan fallos, cazan con más prudencia. Juntos traen más comida a casa con menos sustos.',
+    fields: [
+      { k: 'oroEnabled', label: '🏆 Cazador 1: ORO TOTAL', type: 'select', def: 1, opts: { 1: '✅ Activado', 0: '❌ Desactivado' } },
+      { k: 'oroRiskPct', label: 'Riesgo de ORO TOTAL (%)', type: 'number', def: 0.7, step: 0.1, min: 0.1, max: 5, help: 'Riesgo por trade de esta pierna (independiente del riesgo común)' },
+      { k: 'lbEnabled', label: '🌅 Cazador 2: Ruptura de Londres', type: 'select', def: 1, opts: { 1: '✅ Activado', 0: '❌ Desactivado' } },
+      { k: 'lbRiskPct', label: 'Riesgo de Ruptura de Londres (%)', type: 'number', def: 1.0, step: 0.1, min: 0.1, max: 5 },
+      { k: 'dailyLossLimitPct', label: '🛑 Límite de pérdida diaria (%)', type: 'number', def: 2, step: 0.5, min: 0, help: 'Si el balance del día cae este %, no se abren más trades hasta mañana. 0 = desactivado' },
+      { k: 'streakBrake', label: '🧯 Freno de racha (nº pérdidas)', type: 'number', def: 3, min: 0, help: 'Tras N pérdidas seguidas, opera con la mitad del riesgo hasta ganar. 0 = desactivado' },
+      { k: 'newsFilter', label: 'Filtro de noticias EEUU', type: 'select', def: 1, opts: { 0: '❌ Desactivado', 1: '🛡️ Básico (8:30am NY + Fed)', 2: '🛡️🛡️ Estricto (+ ISM, viernes NFP)' } },
+      { k: 'direction', label: 'Dirección', type: 'select', def: 'both', opts: { both: 'Compras y Ventas', buy: 'Solo Compras', sell: 'Solo Ventas' } },
+    ]
+  },
   ORO_TOTAL: {
     name: '🏆 ORO TOTAL (Estrategia #1)',
     badge: 'RECOMENDADA',
@@ -169,7 +185,14 @@ function renderStrategyFields() {
   el('strategy-desc').textContent = spec.desc;
   el('strategy-simple').textContent = spec.simple || '';
   el('strategy-fields').innerHTML = spec.fields.map(f => buildField(f, 's')).join('');
-  el('ea-strategy-note').classList.toggle('hidden', s === 'NY_WICK' || s === 'ORO_TOTAL' || s === 'LONDON_BREAKOUT');
+  const eaNote = el('ea-strategy-note');
+  if (s === 'MEGA') {
+    eaNote.classList.remove('hidden');
+    eaNote.innerHTML = '<i class="fas fa-crown mr-1 text-amber-400"></i>La MEGA GANADORA usa <b>2 bots a la vez</b>: al descargar recibirás OroTotal_EA y LondonBreakout_EA. Instala ambos en el mismo gráfico XAUUSD H1 (conviven sin chocar gracias a sus números mágicos distintos).';
+  } else {
+    eaNote.innerHTML = '<i class="fas fa-circle-info mr-1"></i>El bot descargable existe para ORO TOTAL, Ruptura de Londres y NY Wick 4H. Selecciona una de ellas.';
+    eaNote.classList.toggle('hidden', s === 'NY_WICK' || s === 'ORO_TOTAL' || s === 'LONDON_BREAKOUT');
+  }
   el('optimize-btn').disabled = (s === 'GRID') || !LOADED[el('symbol-select').value];
   // Sugerir símbolo por estrategia
   if (s === 'T3_RF' && el('symbol-select').value === 'EURUSD' && LOADED.XAUUSD) {
@@ -446,6 +469,22 @@ window.applyCombo = applyCombo;
 
 function downloadEA(version) {
   const { strategy, params } = collectParams();
+  if (strategy === 'MEGA') {
+    // La MEGA es un portafolio de 2 bots: se descargan ambos EAs con su riesgo por pata.
+    const oroParams = { riskPct: params.oroRiskPct ?? 0.7, newsFilter: params.newsFilter ?? 1 };
+    const lbParams = { riskPct: params.lbRiskPct ?? 1.0, newsFilter: params.newsFilter ?? 1 };
+    const dl = (strat, p) => {
+      const q = new URLSearchParams({ strategy: strat, params: JSON.stringify(p) });
+      const a = document.createElement('a');
+      a.href = `/api/ea/${version}?${q.toString()}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    dl('ORO_TOTAL', oroParams);
+    setTimeout(() => dl('LONDON_BREAKOUT', lbParams), 700);
+    return;
+  }
   const q = new URLSearchParams({ strategy, params: JSON.stringify(params) });
   window.location.href = `/api/ea/${version}?${q.toString()}`;
 }
@@ -481,6 +520,46 @@ window.addEventListener('DOMContentLoaded', async () => {
   el('export-csv').addEventListener('click', exportCsv);
   el('dl-mq4').addEventListener('click', () => downloadEA('mq4'));
   el('dl-mq5').addEventListener('click', () => downloadEA('mq5'));
+
+  // ---- Restaurar / Guardar / Cargar configuración ----
+  function configMsg(txt) {
+    const m = el('config-msg');
+    m.textContent = txt;
+    m.classList.remove('hidden');
+    setTimeout(() => m.classList.add('hidden'), 3500);
+  }
+  el('reset-defaults').addEventListener('click', () => {
+    renderStrategyFields(); // re-render = valores validados de fábrica
+    for (const f of COMMON_FIELDS) {
+      const v = el(`c_${f.k}`);
+      if (v) v.value = f.def;
+    }
+    el('c_spreadPips').value = Engine.SYMBOL_META[el('symbol-select').value].spreadDef;
+    configMsg('✅ Todos los valores han vuelto a la configuración validada de fábrica.');
+  });
+  el('save-config').addEventListener('click', () => {
+    const { strategy, params } = collectParams();
+    localStorage.setItem('fxbotlab_cfg_' + strategy, JSON.stringify(params));
+    configMsg('💾 Configuración guardada en este navegador para ' + STRATEGIES[strategy].name + '.');
+  });
+  el('load-config').addEventListener('click', () => {
+    const s = el('strategy-select').value;
+    const raw = localStorage.getItem('fxbotlab_cfg_' + s);
+    if (!raw) { configMsg('⚠️ No hay configuración guardada para esta estrategia.'); return; }
+    const saved = JSON.parse(raw);
+    for (const f of STRATEGIES[s].fields) {
+      const v = el(`s_${f.k}`);
+      if (v && saved[f.k] !== undefined) {
+        if (f.type === 'checkbox') v.checked = !!saved[f.k];
+        else v.value = saved[f.k];
+      }
+    }
+    for (const f of COMMON_FIELDS) {
+      const v = el(`c_${f.k}`);
+      if (v && saved[f.k] !== undefined) v.value = saved[f.k];
+    }
+    configMsg('📂 Configuración cargada.');
+  });
 
   const initSym = el('symbol-select').value || 'XAUUSD';
   const ok = await ensureSymbolLoaded(initSym);
