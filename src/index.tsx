@@ -248,6 +248,18 @@ app.get('/', (c) => {
             <p>Busca un bróker <b>regulado</b> (ASIC, FCA o CySEC) con cuenta tipo <b>Raw/ECN</b> (spread bajo en oro), MetaTrader 5 y apalancamiento 1:200+. Opciones populares desde Colombia: <b>Exness</b> (Raw Spread — depósito/retiro local rápido), <b>IC Markets</b> (Raw — regulación ASIC de primera línea), <b>Pepperstone</b> (Razor — ASIC/FCA). Al registrarte crea primero una <b>CUENTA DEMO</b> con $10,000 virtuales — la misma cifra del backtest para comparar.</p>
           </div>
 
+          <div class="bg-orange-900/20 border border-orange-500/30 rounded-lg p-3">
+            <h4 class="font-bold text-orange-300 mb-1">PASO 1-B — ¿Capital pequeño ($35-$500)? Abre una cuenta CENT (Exness Standard Cent)</h4>
+            <p><b>Por qué:</b> con menos de ~$500 en cuenta estándar, el lote mínimo 0.01 en oro arriesga $7-20 por trade (¡20-57% de una cuenta de $35!). En cuenta cent el lote mínimo vale 100 veces menos → el riesgo funciona EXACTAMENTE como en el backtest.<br/><br/>
+            <b>Cómo abrirla en Exness (disponible en Colombia, sin depósito mínimo):</b><br/>
+            1) Regístrate en exness.com → verifica identidad (cédula) y dirección.<br/>
+            2) En tu Área Personal → <b>"Abrir nueva cuenta"</b> → elige <b>MT5</b> → tipo <b>"Standard Cent"</b> → moneda <b>USC</b> → apalancamiento 1:200 o superior → crea contraseña de trading.<br/>
+            3) Deposita tus $35-40 → el saldo aparecerá como <b>3,500-4,000 USC</b> (centavos). Es normal: 100 centavos = $1.<br/>
+            4) En MT5, conéctate a esa cuenta y busca el símbolo <b>XAUUSDc</b> (con la "c" al final — es el oro de las cuentas cent). Ábrelo en gráfico H1.<br/>
+            5) Instala los bots (PASO 3) sobre el gráfico <b>XAUUSDc</b> — funcionan sin cambiar nada: leen el balance y el lote mínimo del propio símbolo, así que el riesgo % se calcula solo.<br/>
+            6) Estrategia recomendada para crecer desde $35: <b>🚀 TURBO ×2</b> (drawdown hasta 54% — decidido de antemano, no apagar el bot en las caídas) o 🔥 DEPREDADOR si prefieres la mitad de sustos. Cuando superes ~$500, retira a cuenta estándar y pasa a 👑 MEGA/🔥 DEPREDADOR según lo planeado.</p>
+          </div>
+
           <div class="bg-slate-800/50 rounded-lg p-3">
             <h4 class="font-bold text-amber-300 mb-1">PASO 2 — Instala MetaTrader 5 y conéctalo</h4>
             <p>Descarga MT5 desde la web del bróker (no desde otro sitio). Ábrelo → Archivo → "Conectarse a cuenta comercial" → introduce el número de cuenta, contraseña y servidor que el bróker te envió por correo. Verifica abajo a la derecha que diga "Conectado".</p>
