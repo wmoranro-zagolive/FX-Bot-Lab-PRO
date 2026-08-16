@@ -7,6 +7,21 @@ const Optimizer = (() => {
 
   // Espacios de búsqueda por estrategia (combinaciones razonables)
   const SPACES = {
+    DEPREDADOR: {
+      oroRiskPct: [0.8, 0.9, 1.0],
+      lbRiskPct: [2.0, 2.2, 2.4],
+      maxStack: [2, 3],
+      oroMaxTradesPerDay: [2],
+      lbMaxTradesPerDay: [2],
+      oroPartialPct: [40, 50],
+      lbPartialPct: [50],
+      dailyLossLimitPct: [2, 2.5],
+      streakBrake: [3, 4],
+      boostAfterWins: [0],
+      boostMult: [1.5],
+      newsFilter: [1],
+      direction: ['both']
+    },
     MEGA: {
       oroEnabled: [1],
       lbEnabled: [1],

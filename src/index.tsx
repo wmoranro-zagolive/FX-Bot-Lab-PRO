@@ -109,6 +109,7 @@ app.get('/', (c) => {
         <h2 class="font-bold text-base mb-3 mt-5"><i class="fas fa-chess text-amber-400 mr-2"></i>Estrategia</h2>
         <select id="strategy-select" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:border-amber-500 outline-none">
           <option value="MEGA">👑 MEGA GANADORA — Portafolio definitivo</option>
+            <option value="DEPREDADOR">🔥 DEPREDADOR — Modo AGRESIVO</option>
           <option value="ORO_TOTAL">🏆 ORO TOTAL — Estrategia #1</option>
           <option value="LONDON_BREAKOUT">🌅 Ruptura de Londres — Estrategia #2</option>
           <option value="NY_WICK">⭐ NY Wick 4H (tuya, mejorada)</option>

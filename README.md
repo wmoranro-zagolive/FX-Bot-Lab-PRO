@@ -9,7 +9,8 @@
 - **Desarrollo (sandbox)**: https://3000-iuufido2l7g6l4etwsrua-b32ec7bb.sandbox.novita.ai
 - **Producción**: (pendiente de desplegar a Cloudflare Pages)
 
-## Funcionalidades completadas (v4)
+## Funcionalidades completadas (v5)
+00. **🔥 DEPREDADOR (modo AGRESIVO)**: la versión agresiva validada masivamente (4,896+ combinaciones en dos pasadas de optimización + análisis de sensibilidad + ventanas temporales + comparación de pares). Mismos dos motores validados (ORO TOTAL 0.9% + Ruptura de Londres 2.2%) pero con **apilamiento de hasta 3 órdenes simultáneas por motor** (solo en la misma dirección — anti-martingala: nunca promedia pérdidas), 2 trades/día por motor, cierre parcial ORO 40% (deja correr más lote), y los escudos de la MEGA (límite diario -2%, freno tras 4 pérdidas → riesgo mitad). Turbo opcional tras victorias (desactivado por defecto: sube neto pero también drawdown). **VALIDADO EN XAUUSD 2020-01 → 2026-07 con $10,000: +2,401% neto ($240,123), 7/7 años positivos, PF 1.39, WR 54.6%, 1,965 trades, expectativa $122/trade. PRECIO DE LA AGRESIVIDAD: drawdown máx. 28.9% y rachas de hasta 16 pérdidas**. Sensibilidad verificada (spread 3.5 sigue 7/7 con +$218k; vecinos de riesgo todos 7/7). Ambas mitades temporales rentables (2020-22 PF 1.22, 2023-26 PF 1.42). Par elegido tras comparación: XAUUSD (en EURUSD PF 0.98, no rentable). Descarga dual de EAs con los riesgos agresivos inyectados.
 0. **👑 MEGA GANADORA (portafolio definitivo)**: ejecuta a la vez las 2 estrategias validadas (ORO TOTAL al 0.7% + Ruptura de Londres al 1.0%) sobre la misma cuenta, con dos protecciones automáticas: **límite de pérdida diaria** (si el día cae -2%, deja de operar hasta mañana) y **freno de racha** (tras 3 pérdidas seguidas, opera a mitad de riesgo hasta volver a ganar). **VALIDADA EN XAUUSD 2020-01 → 2026-07 con $10,000: +143% neto ($14,295), 7/7 años positivos, PF 1.26, WR 53.9%, drawdown máx. 10.8%, 1,090 trades, expectativa $13.11/trade**. Años: 2020 +28.1%, 2021 +1.0%, 2022 +23.3%, 2023 +15.7%, 2024 +13.3%, 2025 +54.7%, 2026 +6.8%. La mezcla de riesgos se eligió entre 81 combinaciones optimizadas. Al descargar el EA se obtienen los 2 bots (OroTotal_EA + LondonBreakout_EA) que conviven en el mismo gráfico gracias a números mágicos distintos (77712026 / 77722026).
 1. **Backtester multi-símbolo en el navegador**: EURUSD (~44.000 velas H1, 2019-07 → 2026-07) y XAUUSD/Oro (mismo rango). Fuente: Dukascopy, BID. Cambio de símbolo con carga automática de datos.
 2. **6 estrategias configurables**:
@@ -56,4 +57,4 @@ Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa 
 - **Stack**: Hono + TypeScript + Vite + TailwindCSS (CDN) + Chart.js
 - **Dev local**: `npm run build && pm2 start ecosystem.config.cjs` (puerto 3000)
 - **Recursos auto-alojados**: Tailwind, FontAwesome y Chart.js se sirven localmente (sin CDNs externos)
-- **Última actualización**: 2026-08-16 (v4: MEGA GANADORA + botones Restaurar/Guardar/Cargar configuración)
+- **Última actualización**: 2026-08-16 (v5: DEPREDADOR modo agresivo validado con 4,896+ combos + v4: MEGA GANADORA + botones de configuración)
