@@ -52,6 +52,12 @@
 ## Advertencia honesta
 Ningún sistema garantiza 89-100% de aciertos de forma sostenida. ORO TOTAL usa cierre parcial + breakeven para maximizar el % de operaciones no perdedoras de forma legítima, pero el rendimiento pasado no garantiza resultados futuros. La web lo explica claramente al usuario.
 
+## Actualización automática de datos (GitHub Actions)
+- **Workflow**: `.github/workflows/update-data.yml` — corre **cada domingo 06:00 UTC** (semanal), el **día 2 de cada mes 06:30 UTC** (mensual profundo) y **manualmente** con el botón "Run workflow" en la pestaña Actions de GitHub.
+- **Qué hace**: 1) descarga velas H1 frescas de Dukascopy (XAUUSD + EURUSD, meses completos + días del mes en curso vía min1→H1), 2) re-ejecuta el motor de backtest contra las 4 estrategias vigiladas con umbrales de salud, 3) guarda `scripts/health_report.json`, 4) hace commit+push automático de los datos nuevos, 5) marca el workflow con ⚠️ si alguna estrategia se degradó por debajo de sus umbrales.
+- **Scripts**: `scripts/update_data.py` (descarga incremental, atómica, aborta sin tocar nada si falla) y `scripts/revalidate.cjs` (mismo engine.js de la web).
+- **Umbrales de salud**: MEGA PF≥1.10/DD≤20% · DEPREDADOR PF≥1.15/DD≤45% · Londres PF≥1.20/DD≤15% · ORO TOTAL PF≥1.05/DD≤25%.
+
 ## Despliegue
 - **Plataforma**: Cloudflare Pages (pendiente de elegir cuenta)
 - **Stack**: Hono + TypeScript + Vite + TailwindCSS (CDN) + Chart.js

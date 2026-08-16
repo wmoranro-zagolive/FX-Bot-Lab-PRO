@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-08-16T18:20:03.941Z",
+  "dataLastCandle": "2026-08-14 20:00 UTC",
+  "results": [
+    {
+      "strategy": "MEGA",
+      "label": "👑 MEGA GANADORA",
+      "healthy": true,
+      "netProfit": 14696,
+      "netPct": 147,
+      "winRate": 54,
+      "profitFactor": 1.26,
+      "maxDrawdownPct": 10.8,
+      "totalTrades": 1099,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 2813,
+        "2021": 99,
+        "2022": 2333,
+        "2023": 1571,
+        "2024": 1329,
+        "2025": 5465,
+        "2026": 1086
+      },
+      "thresholds": {
+        "profitFactor": 1.1,
+        "maxDrawdownPct": 20
+      }
+    },
+    {
+      "strategy": "DEPREDADOR",
+      "label": "🔥 DEPREDADOR",
+      "healthy": true,
+      "netProfit": 261525,
+      "netPct": 2615.3,
+      "winRate": 54.7,
+      "profitFactor": 1.41,
+      "maxDrawdownPct": 28.9,
+      "totalTrades": 1980,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 14107,
+        "2021": 2509,
+        "2022": 7681,
+        "2023": 7963,
+        "2024": 21122,
+        "2025": 132478,
+        "2026": 75666
+      },
+      "thresholds": {
+        "profitFactor": 1.15,
+        "maxDrawdownPct": 45
+      }
+    },
+    {
+      "strategy": "LONDON_BREAKOUT",
+      "label": "🌅 Ruptura de Londres",
+      "healthy": true,
+      "netProfit": 10590,
+      "netPct": 105.9,
+      "winRate": 57.8,
+      "profitFactor": 1.59,
+      "maxDrawdownPct": 6.3,
+      "totalTrades": 377,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 2004,
+        "2021": 316,
+        "2022": 1062,
+        "2023": 694,
+        "2024": 1478,
+        "2025": 3279,
+        "2026": 1756
+      },
+      "thresholds": {
+        "profitFactor": 1.2,
+        "maxDrawdownPct": 15
+      }
+    },
+    {
+      "strategy": "ORO_TOTAL",
+      "label": "🏆 ORO TOTAL",
+      "healthy": true,
+      "netProfit": 8360,
+      "netPct": 83.6,
+      "winRate": 53.2,
+      "profitFactor": 1.2,
+      "maxDrawdownPct": 15,
+      "totalTrades": 688,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 1135,
+        "2021": 42,
+        "2022": 1829,
+        "2023": 1014,
+        "2024": 734,
+        "2025": 3013,
+        "2026": 592
+      },
+      "thresholds": {
+        "profitFactor": 1.05,
+        "maxDrawdownPct": 25
+      }
+    }
+  ]
+}
