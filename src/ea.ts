@@ -516,6 +516,9 @@ export interface OroTotalParams {
   maxHoursInTrade: number
   riskPct: number
   fixedLots: number
+  adaptUpMult?: number
+  adaptDownMult?: number
+  adaptThresholdPct?: number
 }
 
 export const DEFAULT_ORO: OroTotalParams = {
@@ -553,6 +556,9 @@ ${inp} int      InpBrokerGMTOffset= 2;                   // Offset GMT del servi
 ${inp} bool     InpBrokerUsesDST  = true;                // ¿El broker aplica horario de verano?
 ${inp} int      InpMagic          = 77712026;            // Número mágico
 ${inp} double   InpMaxSpreadPips  = 3.5;                 // Spread máximo (pips)
+${inp} double   InpAdaptUpMult    = ${p.adaptUpMult ?? 1};   // CAMALEÓN: mult. riesgo si el día va verde (1 = off)
+${inp} double   InpAdaptDownMult  = ${p.adaptDownMult ?? 1}; // CAMALEÓN: mult. riesgo si el día va rojo (1 = off)
+${inp} double   InpAdaptThreshold = ${p.adaptThresholdPct ?? 0.25}; // CAMALEÓN: umbral del día (% del balance)
 `
 }
 
@@ -645,10 +651,26 @@ double Buf(int handle, int shift)
    return b[0];
   }
 
+// --- CAMALEÓN: riesgo adaptativo según cómo va el día (verde=ataca, rojo=se defiende) ---
+long   g_adaptDay = -1;
+double g_adaptDayStart = 0;
+double AdaptMult()
+  {
+   if(InpAdaptUpMult == 1.0 && InpAdaptDownMult == 1.0) return 1.0;
+   int hr, dw, dy; long key; NYTime(TimeCurrent(), hr, dw, dy, key);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   if(key != g_adaptDay) { g_adaptDay = key; g_adaptDayStart = bal; }
+   if(g_adaptDayStart <= 0) return 1.0;
+   double chg = (bal - g_adaptDayStart) / g_adaptDayStart * 100.0;
+   if(chg > InpAdaptThreshold) return InpAdaptUpMult;
+   if(chg < -InpAdaptThreshold) return InpAdaptDownMult;
+   return 1.0;
+  }
+
 double LotsForRisk(double slPips)
   {
    if(InpFixedLots > 0) return InpFixedLots;
-   double riskUsd = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct / 100.0;
+   double riskUsd = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct * AdaptMult() / 100.0;
    double tickValue = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
    double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
    double pipValue = tickValue * (Pip() / tickSize);
@@ -864,10 +886,26 @@ bool IsNewsWindow(datetime srv)
 
 double Pip() { return (Digits == 5 || Digits == 3) ? 10*Point : ((Digits == 2 || Digits == 1) ? 10*Point : Point); }
 
+// --- CAMALEÓN: riesgo adaptativo según cómo va el día (verde=ataca, rojo=se defiende) ---
+long   g_adaptDay = -1;
+double g_adaptDayStart = 0;
+double AdaptMult()
+  {
+   if(InpAdaptUpMult == 1.0 && InpAdaptDownMult == 1.0) return 1.0;
+   int hr, dw, dy; long key; NYTime(TimeCurrent(), hr, dw, dy, key);
+   double bal = AccountBalance();
+   if(key != g_adaptDay) { g_adaptDay = key; g_adaptDayStart = bal; }
+   if(g_adaptDayStart <= 0) return 1.0;
+   double chg = (bal - g_adaptDayStart) / g_adaptDayStart * 100.0;
+   if(chg > InpAdaptThreshold) return InpAdaptUpMult;
+   if(chg < -InpAdaptThreshold) return InpAdaptDownMult;
+   return 1.0;
+  }
+
 double LotsForRisk(double slPips)
   {
    if(InpFixedLots > 0) return InpFixedLots;
-   double riskUsd = AccountBalance() * InpRiskPct / 100.0;
+   double riskUsd = AccountBalance() * InpRiskPct * AdaptMult() / 100.0;
    double pipValue = MarketInfo(Symbol(), MODE_TICKVALUE) * (Pip() / MarketInfo(Symbol(), MODE_TICKSIZE));
    double lots = riskUsd / (MathMax(slPips, 1) * pipValue);
    double minLot = MarketInfo(Symbol(), MODE_MINLOT);
@@ -1029,6 +1067,9 @@ export interface LondonBreakoutParams {
   maxHoursInTrade: number
   riskPct: number
   fixedLots: number
+  adaptUpMult?: number
+  adaptDownMult?: number
+  adaptThresholdPct?: number
 }
 
 export const DEFAULT_LB: LondonBreakoutParams = {
@@ -1065,6 +1106,9 @@ ${inp} int      InpBrokerGMTOffset= 2;                  // Offset GMT del servid
 ${inp} bool     InpBrokerUsesDST  = true;               // ¿El broker aplica horario de verano?
 ${inp} int      InpMagic          = 77722026;           // Número mágico
 ${inp} double   InpMaxSpreadPips  = 3.5;                // Spread máximo (pips)
+${inp} double   InpAdaptUpMult    = ${p.adaptUpMult ?? 1};   // CAMALEÓN: mult. riesgo si el día va verde (1 = off)
+${inp} double   InpAdaptDownMult  = ${p.adaptDownMult ?? 1}; // CAMALEÓN: mult. riesgo si el día va rojo (1 = off)
+${inp} double   InpAdaptThreshold = ${p.adaptThresholdPct ?? 0.25}; // CAMALEÓN: umbral del día (% del balance)
 `
 }
 
@@ -1189,10 +1233,26 @@ double Buf(int handle, int shift)
    return b[0];
   }
 
+// --- CAMALEÓN: riesgo adaptativo según cómo va el día (verde=ataca, rojo=se defiende) ---
+long   g_adaptDay = -1;
+double g_adaptDayStart = 0;
+double AdaptMult()
+  {
+   if(InpAdaptUpMult == 1.0 && InpAdaptDownMult == 1.0) return 1.0;
+   int hr, dw, dy; long key; NYTime(TimeCurrent(), hr, dw, dy, key);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   if(key != g_adaptDay) { g_adaptDay = key; g_adaptDayStart = bal; }
+   if(g_adaptDayStart <= 0) return 1.0;
+   double chg = (bal - g_adaptDayStart) / g_adaptDayStart * 100.0;
+   if(chg > InpAdaptThreshold) return InpAdaptUpMult;
+   if(chg < -InpAdaptThreshold) return InpAdaptDownMult;
+   return 1.0;
+  }
+
 double LotsForRisk(double slPips)
   {
    if(InpFixedLots > 0) return InpFixedLots;
-   double riskUsd = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct / 100.0;
+   double riskUsd = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct * AdaptMult() / 100.0;
    double tickValue = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
    double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
    double pipValue = tickValue * (Pip() / tickSize);
@@ -1390,10 +1450,26 @@ bool IsNewsWindow(datetime srv)
 
 double Pip() { return (Digits == 5 || Digits == 3) ? 10*Point : ((Digits == 2 || Digits == 1) ? 10*Point : Point); }
 
+// --- CAMALEÓN: riesgo adaptativo según cómo va el día (verde=ataca, rojo=se defiende) ---
+long   g_adaptDay = -1;
+double g_adaptDayStart = 0;
+double AdaptMult()
+  {
+   if(InpAdaptUpMult == 1.0 && InpAdaptDownMult == 1.0) return 1.0;
+   int hr, dw, dy; long key; NYTime(TimeCurrent(), hr, dw, dy, key);
+   double bal = AccountBalance();
+   if(key != g_adaptDay) { g_adaptDay = key; g_adaptDayStart = bal; }
+   if(g_adaptDayStart <= 0) return 1.0;
+   double chg = (bal - g_adaptDayStart) / g_adaptDayStart * 100.0;
+   if(chg > InpAdaptThreshold) return InpAdaptUpMult;
+   if(chg < -InpAdaptThreshold) return InpAdaptDownMult;
+   return 1.0;
+  }
+
 double LotsForRisk(double slPips)
   {
    if(InpFixedLots > 0) return InpFixedLots;
-   double riskUsd = AccountBalance() * InpRiskPct / 100.0;
+   double riskUsd = AccountBalance() * InpRiskPct * AdaptMult() / 100.0;
    double pipValue = MarketInfo(Symbol(), MODE_TICKVALUE) * (Pip() / MarketInfo(Symbol(), MODE_TICKSIZE));
    double lots = riskUsd / (MathMax(slPips, 1) * pipValue);
    double minLot = MarketInfo(Symbol(), MODE_MINLOT);

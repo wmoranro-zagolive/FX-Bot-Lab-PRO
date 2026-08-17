@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-16T21:50:25.270Z",
+  "generatedAt": "2026-08-17T02:54:20.678Z",
   "dataLastCandle": "2026-08-14 20:00 UTC",
   "results": [
     {
@@ -46,6 +46,31 @@
         "2024": 21122,
         "2025": 132478,
         "2026": 75666
+      },
+      "thresholds": {
+        "profitFactor": 1.15,
+        "maxDrawdownPct": 45
+      }
+    },
+    {
+      "strategy": "CAMALEON",
+      "label": "🦎 CAMALEÓN",
+      "healthy": true,
+      "netProfit": 292300,
+      "netPct": 2923,
+      "winRate": 54.8,
+      "profitFactor": 1.42,
+      "maxDrawdownPct": 29.3,
+      "totalTrades": 1982,
+      "posYears": "7/7",
+      "byYear": {
+        "2020": 14387,
+        "2021": 1613,
+        "2022": 8699,
+        "2023": 7499,
+        "2024": 20834,
+        "2025": 155190,
+        "2026": 84078
       },
       "thresholds": {
         "profitFactor": 1.15,

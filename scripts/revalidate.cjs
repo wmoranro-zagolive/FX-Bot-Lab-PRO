@@ -36,6 +36,14 @@ const WATCH = [
     min: { profitFactor: 1.15, maxDrawdownPct: 45 }
   },
   {
+    strategy: 'CAMALEON', label: '🦎 CAMALEÓN',
+    params: { oroRiskPct: 0.9, lbRiskPct: 2.2, maxStack: 3, boostAfterWins: 0, boostMult: 1,
+              dailyLossLimitPct: 2, streakBrake: 4, oroMaxTradesPerDay: 2, lbMaxTradesPerDay: 2,
+              oroTp2R: 3, lbTp2R: 3, lbEntryEndNY: 9, lbMinRangeATR: 2, oroPartialPct: 40, lbPartialPct: 50,
+              adaptUpMult: 1.3, adaptDownMult: 0.85, adaptThresholdPct: 0.25 },
+    min: { profitFactor: 1.15, maxDrawdownPct: 45 }
+  },
+  {
     strategy: 'TURBO', label: '🚀 TURBO ×2',
     params: { oroRiskPct: 1.8, lbRiskPct: 4.4, maxStack: 3, boostAfterWins: 0, boostMult: 1,
               dailyLossLimitPct: 4, streakBrake: 4, oroMaxTradesPerDay: 2, lbMaxTradesPerDay: 2,

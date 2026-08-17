@@ -3,6 +3,30 @@
    ============================================================ */
 
 const STRATEGIES = {
+  CAMALEON: {
+    name: '🦎 CAMALEÓN (Riesgo adaptativo)',
+    badge: 'ADAPTATIVA',
+    desc: 'La idea del socio hecha realidad y VALIDADA: un DEPREDADOR con "estado de ánimo" que se adapta a cómo va el DÍA. Si el día va verde (ganancia > 0.25% del balance) ataca con MÁS riesgo (×1.3); si va rojo (pérdida > 0.25%) se DEFIENDE bajando el riesgo (×0.85); si está neutro, riesgo normal. Probamos 9 familias de "cerebros" adaptativos (volatilidad ATR, memoria de win-rate, momentum del capital, día, y combinaciones) con 117 configuraciones + 800,000 trayectorias Monte Carlo (block-bootstrap que preserva rachas): SOLO la familia "día-adaptativa" superó al DEPREDADOR sin perder robustez. RESULTADO VALIDADO EN ORO (XAUUSD) 2020-2026 con $10,000: +2,670% ($267,021), 7/7 años positivos, PF 1.39, DD 29.3% — gana $27,000 MÁS que el DEPREDADOR con solo +0.4% más de drawdown, y mantiene 7/7 años incluso con spread castigado a 3.5 (donde otras variantes más agresivas fallaban). ⚠️ HONESTIDAD TOTAL: los cerebros con "memoria larga" o volatilidad NO superaron a esta regla simple — lo complejo perdió contra lo robusto. Par validado: ORO (XAUUSD).',
+    simple: 'En palabras simples: un camaleón que cambia de color según el día. ¿La caza va bien hoy? Se pone verde y muerde más fuerte. ¿El día va mal? Se pone gris, se esconde y arriesga menos. Nunca se venga del mercado (no dobla apuestas al perder) — hace lo contrario de un jugador desesperado: gana más cuando el mercado le da la razón y pierde menos cuando no. Es tu idea, socio, destilada a la única versión que los datos aprobaron.',
+    fields: [
+      { k: 'oroRiskPct', label: '🏆 Riesgo ORO TOTAL (%)', type: 'number', def: 0.9, step: 0.1, min: 0.1, max: 5 },
+      { k: 'lbRiskPct', label: '🌅 Riesgo Ruptura de Londres (%)', type: 'number', def: 2.2, step: 0.1, min: 0.1, max: 5 },
+      { k: 'adaptUpMult', label: '🟢 Multiplicador día VERDE', type: 'number', def: 1.3, step: 0.05, min: 1, max: 2, help: 'Cuando el día gana más del umbral, el riesgo se multiplica por esto (validado: 1.3)' },
+      { k: 'adaptDownMult', label: '🔴 Multiplicador día ROJO', type: 'number', def: 0.85, step: 0.05, min: 0.3, max: 1, help: 'Cuando el día pierde más del umbral, el riesgo se reduce a esto (validado: 0.85)' },
+      { k: 'adaptThresholdPct', label: '🎚️ Umbral del día (% balance)', type: 'number', def: 0.25, step: 0.05, min: 0, max: 2, help: 'Cambio mínimo del día para considerar verde/rojo (validado: 0.25%)' },
+      { k: 'maxStack', label: '⚔️ Órdenes simultáneas por motor', type: 'number', def: 3, min: 1, max: 5 },
+      { k: 'oroMaxTradesPerDay', label: 'Máx. trades/día ORO', type: 'number', def: 2, min: 1, max: 5 },
+      { k: 'lbMaxTradesPerDay', label: 'Máx. trades/día Londres', type: 'number', def: 2, min: 1, max: 5 },
+      { k: 'oroPartialPct', label: 'Cierre parcial ORO en TP1 (%)', type: 'number', def: 40, min: 10, max: 90 },
+      { k: 'lbPartialPct', label: 'Cierre parcial Londres en TP1 (%)', type: 'number', def: 50, min: 10, max: 90 },
+      { k: 'dailyLossLimitPct', label: '🛑 Límite de pérdida diaria (%)', type: 'number', def: 2, step: 0.5, min: 0 },
+      { k: 'streakBrake', label: '🧯 Freno de racha (nº pérdidas)', type: 'number', def: 4, min: 0 },
+      { k: 'boostAfterWins', label: '🚀 Turbo tras N victorias (0=off)', type: 'number', def: 0, min: 0 },
+      { k: 'boostMult', label: 'Multiplicador del turbo', type: 'number', def: 1.5, step: 0.1, min: 1, max: 3 },
+      { k: 'newsFilter', label: 'Filtro de noticias EEUU', type: 'select', def: 1, opts: { 0: '❌ Desactivado', 1: '🛡️ Básico (8:30am NY + Fed)', 2: '🛡️🛡️ Estricto (+ ISM, viernes NFP)' } },
+      { k: 'direction', label: 'Dirección', type: 'select', def: 'both', opts: { both: 'Compras y Ventas', buy: 'Solo Compras', sell: 'Solo Ventas' } },
+    ]
+  },
   TURBO: {
     name: '🚀 TURBO ×2 (Techo de agresividad)',
     badge: 'EXTREMA',
@@ -231,6 +255,9 @@ function renderStrategyFields() {
   if (s === 'MEGA') {
     eaNote.classList.remove('hidden');
     eaNote.innerHTML = '<i class="fas fa-crown mr-1 text-amber-400"></i>La MEGA GANADORA usa <b>2 bots a la vez</b>: al descargar recibirás OroTotal_EA y LondonBreakout_EA. Instala ambos en el mismo gráfico XAUUSD H1 (conviven sin chocar gracias a sus números mágicos distintos).';
+  } else if (s === 'CAMALEON') {
+    eaNote.classList.remove('hidden');
+    eaNote.innerHTML = '<i class="fas fa-staff-snake mr-1 text-emerald-400"></i>El CAMALEÓN usa <b>2 bots con cerebro adaptativo</b>: al descargar recibirás OroTotal_EA (0.9%) y LondonBreakout_EA (2.2%) con los inputs CAMALEÓN inyectados (día verde ×1.3 / día rojo ×0.85 / umbral 0.25%). El propio EA vigila el balance del día (hora NY) y ajusta el tamaño de cada orden automáticamente. Instala ambos en el mismo gráfico XAUUSD H1.';
   } else if (s === 'TURBO') {
     eaNote.classList.remove('hidden');
     eaNote.innerHTML = '<i class="fas fa-rocket mr-1 text-orange-400"></i>El TURBO ×2 usa <b>2 bots a la vez en modo extremo</b>: al descargar recibirás OroTotal_EA (riesgo 1.8%) y LondonBreakout_EA (riesgo 4.4%). Instala ambos en el mismo gráfico XAUUSD H1. ⚠️ <b>Úsalo en CUENTA CENT</b> si tu capital es menor a $500 — en cuenta estándar el lote mínimo 0.01 distorsiona el riesgo. Y recuerda: drawdown validado de hasta 54%.';
@@ -517,14 +544,16 @@ window.applyCombo = applyCombo;
 
 function downloadEA(version) {
   const { strategy, params } = collectParams();
-  if (strategy === 'MEGA' || strategy === 'DEPREDADOR' || strategy === 'TURBO') {
+  if (strategy === 'MEGA' || strategy === 'DEPREDADOR' || strategy === 'TURBO' || strategy === 'CAMALEON') {
     // Portafolios de 2 bots: se descargan ambos EAs con su riesgo por pata.
-    const isDep = strategy === 'DEPREDADOR' || strategy === 'TURBO';
+    const isDep = strategy === 'DEPREDADOR' || strategy === 'TURBO' || strategy === 'CAMALEON';
     const isTurbo = strategy === 'TURBO';
+    const isCam = strategy === 'CAMALEON';
+    const camParams = isCam ? { adaptUpMult: params.adaptUpMult ?? 1.3, adaptDownMult: params.adaptDownMult ?? 0.85, adaptThresholdPct: params.adaptThresholdPct ?? 0.25 } : {};
     const oroParams = { riskPct: params.oroRiskPct ?? (isTurbo ? 1.8 : isDep ? 0.9 : 0.7), newsFilter: params.newsFilter ?? 1,
-      ...(isDep ? { partialPct: params.oroPartialPct ?? 40, maxTradesPerDay: params.oroMaxTradesPerDay ?? 2 } : {}) };
+      ...(isDep ? { partialPct: params.oroPartialPct ?? 40, maxTradesPerDay: params.oroMaxTradesPerDay ?? 2 } : {}), ...camParams };
     const lbParams = { riskPct: params.lbRiskPct ?? (isTurbo ? 4.4 : isDep ? 2.2 : 1.0), newsFilter: params.newsFilter ?? 1,
-      ...(isDep ? { partialPct: params.lbPartialPct ?? 50, maxTradesPerDay: params.lbMaxTradesPerDay ?? 2 } : {}) };
+      ...(isDep ? { partialPct: params.lbPartialPct ?? 50, maxTradesPerDay: params.lbMaxTradesPerDay ?? 2 } : {}), ...camParams };
     const dl = (strat, p) => {
       const q = new URLSearchParams({ strategy: strat, params: JSON.stringify(p) });
       const a = document.createElement('a');

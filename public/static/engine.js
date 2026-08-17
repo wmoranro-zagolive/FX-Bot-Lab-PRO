@@ -701,9 +701,21 @@ const Engine = (() => {
       return pos;
     }
 
-    // riesgo efectivo: turbo tras victorias, freno tras pérdidas
+    // CAMALEÓN (opcional, retro-compatible): adapta el riesgo según cómo va el DÍA.
+    // Día verde (> +umbral% del balance) → ataca con más riesgo; día rojo (< -umbral%) → se defiende.
+    // Validado masivamente: up 1.3 / down 0.85 / umbral 0.25% mantiene 7/7 años incluso con spread 3.5.
+    const adUp = p.adaptUpMult ?? 1;        // 1 = desactivado
+    const adDn = p.adaptDownMult ?? 1;      // 1 = desactivado
+    const adTh = p.adaptThresholdPct ?? 0.25;
+    const dayMood = () => {
+      if (adUp === 1 && adDn === 1) return 1;
+      const chg = (acc.balance - dayStartBalance) / dayStartBalance * 100;
+      return chg > adTh ? adUp : chg < -adTh ? adDn : 1;
+    };
+
+    // riesgo efectivo: turbo tras victorias, freno tras pérdidas, humor del día (camaleón)
     const effRisk = (r) => {
-      let rr = r;
+      let rr = r * dayMood();
       if (boostAfter > 0 && winStreak >= boostAfter) rr *= boostMult;
       if (streakBrake > 0 && lossStreak >= streakBrake) rr /= 2;
       return rr;
@@ -1307,6 +1319,7 @@ const Engine = (() => {
       case 'MEGA': return runMega(params);
       case 'DEPREDADOR': return runDepredador(params);
       case 'TURBO': return runDepredador(params); // TURBO = DEPREDADOR con riesgos ×2 (defaults vienen de la UI)
+      case 'CAMALEON': return runDepredador(params); // CAMALEÓN = DEPREDADOR + riesgo adaptativo por día (adaptUpMult/adaptDownMult)
       case 'ORO_TOTAL': return runOroTotal(params);
       case 'LONDON_BREAKOUT': return runLondonBreakout(params);
       case 'NY_WICK': return runNYWick(params);

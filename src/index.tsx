@@ -111,6 +111,7 @@ app.get('/', (c) => {
           <option value="MEGA">👑 MEGA GANADORA — Portafolio definitivo</option>
             <option value="DEPREDADOR">🔥 DEPREDADOR — Modo AGRESIVO</option>
             <option value="TURBO">🚀 TURBO ×2 — Techo de agresividad (cuentas cent)</option>
+            <option value="CAMALEON">🦎 CAMALEÓN — Riesgo adaptativo (ataca/defiende según el día)</option>
           <option value="ORO_TOTAL">🏆 ORO TOTAL — Estrategia #1</option>
           <option value="LONDON_BREAKOUT">🌅 Ruptura de Londres — Estrategia #2</option>
           <option value="NY_WICK">⭐ NY Wick 4H (tuya, mejorada)</option>

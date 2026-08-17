@@ -7,6 +7,24 @@ const Optimizer = (() => {
 
   // Espacios de búsqueda por estrategia (combinaciones razonables)
   const SPACES = {
+    CAMALEON: {
+      oroRiskPct: [0.9],
+      lbRiskPct: [2.2],
+      adaptUpMult: [1.15, 1.3, 1.45],
+      adaptDownMult: [0.7, 0.85, 1.0],
+      adaptThresholdPct: [0.25, 0.5],
+      maxStack: [3],
+      oroMaxTradesPerDay: [2],
+      lbMaxTradesPerDay: [2],
+      oroPartialPct: [40],
+      lbPartialPct: [50],
+      dailyLossLimitPct: [2],
+      streakBrake: [4],
+      boostAfterWins: [0],
+      boostMult: [1.5],
+      newsFilter: [1],
+      direction: ['both']
+    },
     TURBO: {
       oroRiskPct: [1.6, 1.8, 2.0],
       lbRiskPct: [4.0, 4.4, 4.8],
