@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-11-01T12:56:18.205Z",
-  "dataLastCandle": "2026-10-30 20:00 UTC",
+  "generatedAt": "2026-11-02T16:30:08.524Z",
+  "dataLastCandle": "2026-11-01 23:00 UTC",
   "results": [
     {
       "strategy": "MEGA",
       "label": "👑 MEGA GANADORA",
       "healthy": true,
-      "netProfit": 16869,
-      "netPct": 168.7,
+      "netProfit": 16787,
+      "netPct": 167.9,
       "winRate": 54.3,
-      "profitFactor": 1.29,
+      "profitFactor": 1.28,
       "maxDrawdownPct": 10.8,
       "totalTrades": 1135,
       "posYears": "7/7",
@@ -20,7 +20,7 @@
         "2023": 1571,
         "2024": 1329,
         "2025": 5465,
-        "2026": 3259
+        "2026": 3177
       },
       "thresholds": {
         "profitFactor": 1.1,
@@ -31,8 +31,8 @@
       "strategy": "DEPREDADOR",
       "label": "🔥 DEPREDADOR",
       "healthy": true,
-      "netProfit": 321447,
-      "netPct": 3214.5,
+      "netProfit": 317960,
+      "netPct": 3179.6,
       "winRate": 54.8,
       "profitFactor": 1.43,
       "maxDrawdownPct": 28.9,
@@ -45,7 +45,7 @@
         "2023": 7963,
         "2024": 21122,
         "2025": 132478,
-        "2026": 135587
+        "2026": 132101
       },
       "thresholds": {
         "profitFactor": 1.15,
@@ -56,8 +56,8 @@
       "strategy": "CAMALEON",
       "label": "🦎 CAMALEÓN",
       "healthy": true,
-      "netProfit": 347635,
-      "netPct": 3476.4,
+      "netProfit": 343867,
+      "netPct": 3438.7,
       "winRate": 54.9,
       "profitFactor": 1.42,
       "maxDrawdownPct": 29.3,
@@ -70,7 +70,7 @@
         "2023": 7499,
         "2024": 20834,
         "2025": 155190,
-        "2026": 139414
+        "2026": 135645
       },
       "thresholds": {
         "profitFactor": 1.15,
@@ -81,10 +81,10 @@
       "strategy": "TURBO",
       "label": "🚀 TURBO ×2",
       "healthy": true,
-      "netProfit": 4253017,
-      "netPct": 42530.2,
+      "netProfit": 4172813,
+      "netPct": 41728.1,
       "winRate": 54.8,
-      "profitFactor": 1.42,
+      "profitFactor": 1.41,
       "maxDrawdownPct": 53.7,
       "totalTrades": 2050,
       "posYears": "7/7",
@@ -95,7 +95,7 @@
         "2023": 26819,
         "2024": 100287,
         "2025": 1453355,
-        "2026": 2599372
+        "2026": 2519168
       },
       "thresholds": {
         "profitFactor": 1.1,
@@ -106,10 +106,10 @@
       "strategy": "LONDON_BREAKOUT",
       "label": "🌅 Ruptura de Londres",
       "healthy": true,
-      "netProfit": 11194,
-      "netPct": 111.9,
+      "netProfit": 11135,
+      "netPct": 111.4,
       "winRate": 57.9,
-      "profitFactor": 1.59,
+      "profitFactor": 1.58,
       "maxDrawdownPct": 6.3,
       "totalTrades": 392,
       "posYears": "7/7",
@@ -120,7 +120,7 @@
         "2023": 694,
         "2024": 1478,
         "2025": 3279,
-        "2026": 2361
+        "2026": 2302
       },
       "thresholds": {
         "profitFactor": 1.2,
