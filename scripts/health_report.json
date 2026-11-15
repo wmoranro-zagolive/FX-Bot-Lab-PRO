@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-11-08T13:00:17.907Z",
-  "dataLastCandle": "2026-11-06 21:00 UTC",
+  "generatedAt": "2026-11-15T13:46:26.837Z",
+  "dataLastCandle": "2026-11-13 21:00 UTC",
   "results": [
     {
       "strategy": "MEGA",
       "label": "👑 MEGA GANADORA",
       "healthy": true,
-      "netProfit": 16399,
-      "netPct": 164,
-      "winRate": 54.2,
-      "profitFactor": 1.28,
+      "netProfit": 17033,
+      "netPct": 170.3,
+      "winRate": 54.3,
+      "profitFactor": 1.29,
       "maxDrawdownPct": 10.8,
-      "totalTrades": 1138,
+      "totalTrades": 1142,
       "posYears": "7/7",
       "byYear": {
         "2020": 2813,
@@ -20,7 +20,7 @@
         "2023": 1571,
         "2024": 1329,
         "2025": 5465,
-        "2026": 2789
+        "2026": 3423
       },
       "thresholds": {
         "profitFactor": 1.1,
@@ -31,12 +31,12 @@
       "strategy": "DEPREDADOR",
       "label": "🔥 DEPREDADOR",
       "healthy": true,
-      "netProfit": 304858,
-      "netPct": 3048.6,
-      "winRate": 54.8,
-      "profitFactor": 1.4,
+      "netProfit": 337732,
+      "netPct": 3377.3,
+      "winRate": 54.9,
+      "profitFactor": 1.44,
       "maxDrawdownPct": 28.9,
-      "totalTrades": 2055,
+      "totalTrades": 2062,
       "posYears": "7/7",
       "byYear": {
         "2020": 14107,
@@ -45,7 +45,7 @@
         "2023": 7963,
         "2024": 21122,
         "2025": 132478,
-        "2026": 118998
+        "2026": 151872
       },
       "thresholds": {
         "profitFactor": 1.15,
@@ -56,12 +56,12 @@
       "strategy": "CAMALEON",
       "label": "🦎 CAMALEÓN",
       "healthy": true,
-      "netProfit": 329758,
-      "netPct": 3297.6,
-      "winRate": 54.9,
-      "profitFactor": 1.39,
+      "netProfit": 367497,
+      "netPct": 3675,
+      "winRate": 55,
+      "profitFactor": 1.44,
       "maxDrawdownPct": 29.3,
-      "totalTrades": 2057,
+      "totalTrades": 2064,
       "posYears": "7/7",
       "byYear": {
         "2020": 14387,
@@ -70,7 +70,7 @@
         "2023": 7499,
         "2024": 20834,
         "2025": 155190,
-        "2026": 121536
+        "2026": 159275
       },
       "thresholds": {
         "profitFactor": 1.15,
@@ -81,12 +81,12 @@
       "strategy": "TURBO",
       "label": "🚀 TURBO ×2",
       "healthy": true,
-      "netProfit": 3837115,
-      "netPct": 38371.2,
-      "winRate": 54.8,
-      "profitFactor": 1.36,
+      "netProfit": 4645066,
+      "netPct": 46450.7,
+      "winRate": 54.9,
+      "profitFactor": 1.44,
       "maxDrawdownPct": 53.7,
-      "totalTrades": 2055,
+      "totalTrades": 2062,
       "posYears": "7/7",
       "byYear": {
         "2020": 40667,
@@ -95,7 +95,7 @@
         "2023": 26819,
         "2024": 100287,
         "2025": 1453355,
-        "2026": 2183470
+        "2026": 2991421
       },
       "thresholds": {
         "profitFactor": 1.1,
@@ -106,12 +106,12 @@
       "strategy": "LONDON_BREAKOUT",
       "label": "🌅 Ruptura de Londres",
       "healthy": true,
-      "netProfit": 10988,
-      "netPct": 109.9,
-      "winRate": 57.9,
-      "profitFactor": 1.57,
+      "netProfit": 11391,
+      "netPct": 113.9,
+      "winRate": 58,
+      "profitFactor": 1.59,
       "maxDrawdownPct": 6.3,
-      "totalTrades": 394,
+      "totalTrades": 395,
       "posYears": "7/7",
       "byYear": {
         "2020": 2004,
@@ -120,7 +120,7 @@
         "2023": 694,
         "2024": 1478,
         "2025": 3279,
-        "2026": 2154
+        "2026": 2557
       },
       "thresholds": {
         "profitFactor": 1.2,
@@ -131,12 +131,12 @@
       "strategy": "ORO_TOTAL",
       "label": "🏆 ORO TOTAL",
       "healthy": true,
-      "netProfit": 9297,
-      "netPct": 93,
+      "netProfit": 9158,
+      "netPct": 91.6,
       "winRate": 53.4,
       "profitFactor": 1.21,
       "maxDrawdownPct": 15,
-      "totalTrades": 708,
+      "totalTrades": 710,
       "posYears": "7/7",
       "byYear": {
         "2020": 1135,
@@ -145,7 +145,7 @@
         "2023": 1014,
         "2024": 734,
         "2025": 3013,
-        "2026": 1530
+        "2026": 1390
       },
       "thresholds": {
         "profitFactor": 1.05,
